@@ -4,7 +4,7 @@ A Claude Code reference skill for [NnGitKit](https://github.com/nikolainobadi/Nn
 
 ## Installation
 
-The skill ships as a Claude Code plugin from the `Skills/NnGitKit/` folder of the NnGitKit repo, and `.claude-plugin/plugin.json` there describes it. Install it through whichever plugin marketplace lists that folder. Being in the repo doesn't install it on its own.
+The skill ships as a Claude Code plugin from the `Skills/nn-git-kit/` folder of the NnGitKit repo, and `.claude-plugin/plugin.json` there describes it. Install it through whichever plugin marketplace lists that folder. Being in the repo doesn't install it on its own.
 
 ## Invocation
 

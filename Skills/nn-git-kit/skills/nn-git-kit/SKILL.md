@@ -1,5 +1,5 @@
 ---
-name: NnGitKit
+name: nn-git-kit
 description: NnGitKit Swift API reference for running git and gh from Swift through typed commands. USE WHEN importing NnGitKit or NnGitTesting, using GitClient or GitHubClient, implementing GitCommandRunner, GitCommand or GitHubCommand cases, GitCommandOutput, GitError, GitHubError, reading branches, status, commits, stashes, worktrees, remotes, tags, or config from Swift, cloning a repository, creating GitHub repos, pull requests, or releases with gh, detecting a default branch, MockGitCommandRunner, RecordingGitCommandRunner, UnexpectedCommand, testing code that uses GitClient or GitHubClient.
 user-invocable: true
 ---
@@ -13,7 +13,7 @@ Dependency-free Swift package that models `git` and `gh` invocations as typed co
 **Platforms:** macOS 15+ | **Swift tools:** 6.4
 <!-- package_path: . --> <!-- this skill lives inside the NnGitKit repo it documents -->
 
-> This skill lives in the NnGitKit repo under `Skills/NnGitKit/`. Any PR changing the
+> This skill lives in the NnGitKit repo under `Skills/nn-git-kit/`. Any PR changing the
 > package's public API must update it in the same change.
 
 ## Context Files

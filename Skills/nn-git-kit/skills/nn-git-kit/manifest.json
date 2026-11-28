@@ -1,6 +1,6 @@
 {
   "manifestVersion": 1,
-  "skillName": "NnGitKit",
+  "skillName": "nn-git-kit",
   "packagePath": ".",
   "git": {
     "sha": "ce52d60783d948b7b29ed749e9133a4f58def2df",

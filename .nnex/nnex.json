@@ -8,7 +8,7 @@
       "name" : "NnGitKit",
       "path" : ".",
       "skills" : [
-        "Skills/NnGitKit"
+        "Skills/nn-git-kit"
       ],
       "targetType" : "library"
     }
