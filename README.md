@@ -25,7 +25,7 @@ NnGitKit never launches processes itself. You supply a `GitCommandRunner`, so th
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/nikolainobadi/NnGitKit.git", from: "1.1.0")
+    .package(url: "https://github.com/nikolainobadi/NnGitKit.git", from: "1.1.1")
 ],
 targets: [
     .target(

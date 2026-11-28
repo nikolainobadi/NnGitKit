@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-11-28
+
+### Changed
+- Renamed the Claude Code reference plugin and skill from `NnGitKit` to `nn-git-kit` and moved the plugin to `Skills/nn-git-kit/`; update plugin paths and skill references to the new names (breaking).
+
 ## [1.1.0] - 2026-11-22
 
 ### Added
@@ -60,7 +65,8 @@ Full rewrite. NnGitKit now ships the standalone git/GitHub kit extracted from Gi
 - Swift 6.0 strict concurrency support
 - CI via GitHub Actions
 
-[Unreleased]: https://github.com/nikolainobadi/NnGitKit/compare/1.1.0...HEAD
+[Unreleased]: https://github.com/nikolainobadi/NnGitKit/compare/1.1.1...HEAD
+[1.1.1]: https://github.com/nikolainobadi/NnGitKit/compare/1.1.0...1.1.1
 [1.1.0]: https://github.com/nikolainobadi/NnGitKit/compare/1.0.0...1.1.0
 [1.0.0]: https://github.com/nikolainobadi/NnGitKit/compare/v0.6.1...v1.0.0
 [0.6.1]: https://github.com/nikolainobadi/NnGitKit/compare/v0.6.0...v0.6.1
