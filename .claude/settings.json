@@ -1,0 +1,6 @@
+{
+  "enabledPlugins": {
+    "nn-testing@nn-private-skills-marketplace": true,
+    "nn-git-kit@nn-skills-marketplace": true
+  }
+}
