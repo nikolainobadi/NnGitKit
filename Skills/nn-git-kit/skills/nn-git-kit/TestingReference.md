@@ -187,6 +187,9 @@ Scripted output must look like what the real command prints, because the client 
 | `trackedPaths`, `ignoredTrackedPaths`, `ignoredUntrackedPaths`, `pathsRestoredByReset`, `unversionedPaths` | their `ls-files`/`diff` command | NUL-separated paths. For `ignoredUntrackedPaths`, ignored folders end in `/` |
 | `stashEntries` | `.stashList` | One line per stash: `stash@{0}: WIP on main: <short> <subject>` |
 | `pullRequest(number:in:)` | `.pullRequestDetails(repo:number:)` | `branch\tOPEN\tfalse` |
+| `repositories(ownedBy:)` | `.repoList(owner:limit: 1000, includeArchived: false)` | JSON array: `[{"name":"app","nameWithOwner":"me/app","description":null,"isArchived":false,"isFork":false,"url":"https://github.com/me/app","sshUrl":"git@github.com:me/app.git","pushedAt":"2026-06-01T12:00:00Z"}]` |
+| `repository(_:)` | `.repoDetails(repo:)` | One JSON object with the same fields. A missing repo is a non-zero exit with `Could not resolve to a Repository` |
+| `gitTransport()` | `.gitTransport` | `ssh\n` or `https\n` |
 | `contentMergedBranches` | `.revParseTree(ref:)` + `.mergeTreeWriteTree(base:branch:)` per branch | The tree sha. A branch is merged when the first line of merge-tree output equals it |
 
 ## Tips

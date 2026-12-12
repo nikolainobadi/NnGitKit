@@ -258,6 +258,32 @@ extension CommandArgumentsTests {
 
         #expect(arguments == ["repo", "create", "nikolainobadi/nngit", "--public", "--description", "", "--source", "/Users/dev/nngit", "--remote", "origin"])
     }
+
+    @Test
+    func `A repo list leaves out archived repos and asks for the repository fields`() {
+        let arguments = GitHubCommand.repoList(owner: "nikolainobadi", limit: 1000, includeArchived: false).arguments
+
+        #expect(arguments == ["repo", "list", "nikolainobadi", "--no-archived", "--limit", "1000", "--json", "name,nameWithOwner,description,isArchived,isFork,url,sshUrl,pushedAt"])
+    }
+
+    @Test
+    func `A repo list that includes archived repos doesn't filter them out`() {
+        let arguments = GitHubCommand.repoList(owner: "nikolainobadi", limit: 50, includeArchived: true).arguments
+
+        #expect(arguments == ["repo", "list", "nikolainobadi", "--limit", "50", "--json", "name,nameWithOwner,description,isArchived,isFork,url,sshUrl,pushedAt"])
+    }
+
+    @Test
+    func `A single repo is viewed with the repository fields`() {
+        let arguments = GitHubCommand.repoDetails(repo: "nikolainobadi/CodeLaunch").arguments
+
+        #expect(arguments == ["repo", "view", "nikolainobadi/CodeLaunch", "--json", "name,nameWithOwner,description,isArchived,isFork,url,sshUrl,pushedAt"])
+    }
+
+    @Test
+    func `The git transport is read from gh's config`() {
+        #expect(GitHubCommand.gitTransport.arguments == ["config", "get", "git_protocol"])
+    }
 }
 
 // MARK: - Discard
