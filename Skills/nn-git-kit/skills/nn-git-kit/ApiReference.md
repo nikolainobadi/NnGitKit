@@ -80,7 +80,7 @@ struct ProcessGitRunner: GitCommandRunner {
 }
 ```
 
-`GitCommand` has 74 cases and `GitHubCommand` has 17. You rarely build them by hand. The clients choose them. Both are `Equatable` and `Sendable`. `GitCommand.arguments(at:)` and `GitHubCommand.arguments` are the only public members.
+`GitCommand` has 74 cases and `GitHubCommand` has 19. You rarely build them by hand. The clients choose them. Both are `Equatable` and `Sendable`. `GitCommand.arguments(at:)` and `GitHubCommand.arguments` are the only public members.
 <!-- /type:GitCommandRunner -->
 
 ---
@@ -257,6 +257,8 @@ public struct GitHubClient: Sendable {
 | `repositoryNameWithOwner(at:)` | `String?` | `.repoNameWithOwner` (path) | **`nil`** on any non-zero exit |
 | `repositoryVisibility(of:)` | `RepoVisibility` | `.repoVisibility(repo:)` (nil) | throws. Unknown value → `unexpectedOutput` |
 | `defaultBranch(of:)` | `String` | `.repoDefaultBranch(repo:)` (nil) | throws. Empty → `unexpectedOutput` |
+| `repositories(ownedBy:limit:includeArchived:)` | `[GitHubRepository]` | `.repoList(owner:limit:includeArchived:)` (nil) | throws. Defaults: `limit: 1000`, `includeArchived: false` (passes `--no-archived`). Undecodable JSON → `unexpectedOutput` |
+| `repository(_:)` | `GitHubRepository?` | `.repoDetails(repo:)` (nil) | **`nil`** when the output contains `Could not resolve to a Repository`. Other failures throw `commandFailed`. Undecodable JSON → `unexpectedOutput` |
 | `fileContents(atPath:in:)` | `String?` | `.apiReadRaw(endpoint: "repos/<repo>/contents/<path>")` (nil) | API read. Raw, untrimmed content |
 | `licenseSPDX(in:)` | `String?` | `.apiRead(endpoint: "repos/<repo>/license", jq: ".license.spdx_id")` (nil) | API read. `NOASSERTION` → `nil` |
 | `createRepo(_:visibility:license:)` | `Void` | `.createRepo(repo:visibility:license:)` (nil) | throws |
@@ -338,6 +340,11 @@ All are `Sendable` and `Equatable` structs or enums with public memberwise initi
 ### PullRequestDetails
 `headBranch`, `pullRequestIsOpen`, `headIsInFork`.
 <!-- /type:PullRequestDetails -->
+
+<!-- type:GitHubRepository -->
+### GitHubRepository
+`name`, `nameWithOwner`, `description` (`""` when GitHub has none), `isArchived`, `isFork`, `url`, `sshURL`, `pushedAt: Date?` (`nil` when GitHub reports no push).
+<!-- /type:GitHubRepository -->
 
 <!-- type:FetchResult -->
 ### FetchResult

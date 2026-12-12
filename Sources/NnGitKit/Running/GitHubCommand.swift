@@ -5,6 +5,8 @@ public enum GitHubCommand: Equatable, Sendable {
     case repoNameWithOwner
     case repoVisibility(repo: String)
     case repoDefaultBranch(repo: String)
+    case repoList(owner: String, limit: Int, includeArchived: Bool)
+    case repoDetails(repo: String)
     case createRelease(tag: String, title: String, notesFilePath: String)
     case createRepo(repo: String, visibility: RepoVisibility, license: String?)
     case createRepoFromSource(repo: String, visibility: RepoVisibility, description: String, sourcePath: String, remote: String)
@@ -34,6 +36,12 @@ extension GitHubCommand {
             return ["repo", "view", repo, "--json", "visibility", "--jq", ".visibility"]
         case .repoDefaultBranch(let repo):
             return ["repo", "view", repo, "--json", "defaultBranchRef", "--jq", ".defaultBranchRef.name"]
+        case .repoList(let owner, let limit, let includeArchived):
+            let archivedArguments = includeArchived ? [] : ["--no-archived"]
+
+            return ["repo", "list", owner] + archivedArguments + ["--limit", String(limit), "--json", Self.repositoryFields]
+        case .repoDetails(let repo):
+            return ["repo", "view", repo, "--json", Self.repositoryFields]
         case .createRelease(let tag, let title, let notesFilePath):
             return ["release", "create", tag, "--title", title, "--notes-file", notesFilePath]
         case .createRepo(let repo, let visibility, let license):
@@ -60,4 +68,9 @@ extension GitHubCommand {
             return ["pr", "create", "--repo", repo, "--base", base, "--head", head, "--fill"]
         }
     }
+}
+
+// MARK: - Private Methods
+private extension GitHubCommand {
+    static let repositoryFields = "name,nameWithOwner,description,isArchived,isFork,url,sshUrl,pushedAt"
 }

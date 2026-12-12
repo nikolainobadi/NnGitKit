@@ -11,17 +11,26 @@ public struct GitHubClient: Sendable {
 // MARK: - Shared Helpers
 extension GitHubClient {
     func readAPI(_ command: GitHubCommand, endpoint: String) throws -> String? {
-        let result = try runner.runGitHub(command, at: nil)
+        guard let result = try runAllowingMissing(command, missingMarker: Self.notFoundMarker) else {
+            return nil
+        }
 
         guard result.exitCode == 0 else {
-            if result.output.contains(Self.notFoundMarker) {
-                return nil
-            }
-
             throw GitHubError.requestFailed(endpoint: endpoint, output: result.output)
         }
 
         return result.output
+    }
+
+    /// Returns `nil` when the command fails with `missingMarker` in its output; any other result is returned as is.
+    func runAllowingMissing(_ command: GitHubCommand, missingMarker: String) throws -> GitCommandOutput? {
+        let result = try runner.runGitHub(command, at: nil)
+
+        if result.exitCode != 0 && result.output.contains(missingMarker) {
+            return nil
+        }
+
+        return result
     }
 
     @discardableResult
