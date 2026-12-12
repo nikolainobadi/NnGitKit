@@ -1,6 +1,6 @@
 ---
 name: nn-git-kit
-description: NnGitKit Swift API reference for running git and gh from Swift through typed commands. USE WHEN importing NnGitKit or NnGitTesting, using GitClient or GitHubClient, implementing GitCommandRunner, GitCommand or GitHubCommand cases, GitCommandOutput, GitError, GitHubError, reading branches, status, commits, stashes, worktrees, remotes, tags, or config from Swift, cloning a repository, listing or looking up GitHub repos, creating GitHub repos, pull requests, or releases with gh, detecting a default branch, MockGitCommandRunner, RecordingGitCommandRunner, UnexpectedCommand, testing code that uses GitClient or GitHubClient.
+description: NnGitKit Swift API reference for running git and gh from Swift through typed commands. USE WHEN importing NnGitKit or NnGitTesting, using GitClient or GitHubClient, implementing GitCommandRunner, GitCommand or GitHubCommand cases, GitCommandOutput, GitError, GitHubError, reading branches, status, commits, stashes, worktrees, remotes, tags, or config from Swift, cloning a repository, listing or looking up GitHub repos, reading gh's git transport or choosing a clone URL, creating GitHub repos, pull requests, or releases with gh, detecting a default branch, MockGitCommandRunner, RecordingGitCommandRunner, UnexpectedCommand, testing code that uses GitClient or GitHubClient.
 user-invocable: true
 ---
 

@@ -279,6 +279,11 @@ extension CommandArgumentsTests {
 
         #expect(arguments == ["repo", "view", "nikolainobadi/CodeLaunch", "--json", "name,nameWithOwner,description,isArchived,isFork,url,sshUrl,pushedAt"])
     }
+
+    @Test
+    func `The git transport is read from gh's config`() {
+        #expect(GitHubCommand.gitTransport.arguments == ["config", "get", "git_protocol"])
+    }
 }
 
 // MARK: - Discard

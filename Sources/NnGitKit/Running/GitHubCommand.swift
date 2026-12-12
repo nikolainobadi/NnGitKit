@@ -15,6 +15,7 @@ public enum GitHubCommand: Equatable, Sendable {
     case uploadReleaseAssets(repo: String, tag: String, assetPaths: [String])
     case downloadReleaseAssets(repo: String, tag: String, destinationPath: String)
     case authStatus
+    case gitTransport
     case openPullRequestURLs(repo: String, head: String)
     case pullRequestDetails(repo: String, number: Int)
     case createPullRequest(repo: String, base: String, head: String)
@@ -60,6 +61,8 @@ extension GitHubCommand {
             return ["release", "download", tag, "--repo", repo, "--dir", destinationPath]
         case .authStatus:
             return ["auth", "status"]
+        case .gitTransport:
+            return ["config", "get", "git_protocol"]
         case .openPullRequestURLs(let repo, let head):
             return ["pr", "list", "--repo", repo, "--head", head, "--state", "open", "--json", "url", "--jq", ".[].url"]
         case .pullRequestDetails(let repo, let number):

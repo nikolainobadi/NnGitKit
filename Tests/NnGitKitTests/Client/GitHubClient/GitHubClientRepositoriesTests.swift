@@ -109,6 +109,44 @@ extension GitHubClientRepositoriesTests {
     }
 }
 
+// MARK: - Git Transport
+extension GitHubClientRepositoriesTests {
+    @Test(arguments: [GitTransport.https, .ssh])
+    func `The git transport is read from gh's config`(gitTransport: GitTransport) throws {
+        let sut = makeSUT(command: .gitTransport, output: success("\(gitTransport.rawValue)\n")).sut
+
+        #expect(try sut.gitTransport() == gitTransport)
+    }
+
+    @Test(arguments: [
+        GitCommandOutput(exitCode: 0, output: ""),
+        GitCommandOutput(exitCode: 0, output: "telnet"),
+        GitCommandOutput(exitCode: 1, output: "unknown key")
+    ])
+    func `A git transport that can't be read is unknown`(output: GitCommandOutput) throws {
+        let sut = makeSUT(command: .gitTransport, output: output).sut
+
+        #expect(try sut.gitTransport() == nil)
+    }
+}
+
+// MARK: - Clone URL
+extension GitHubClientRepositoriesTests {
+    @Test
+    func `An SSH transport clones from the SSH URL`() {
+        let repository = makeRepository()
+
+        #expect(repository.cloneURL(for: .ssh) == repository.sshURL)
+    }
+
+    @Test(arguments: [GitTransport.https, nil])
+    func `Any other transport clones from the HTTPS URL ending in git`(gitTransport: GitTransport?) {
+        let repository = makeRepository()
+
+        #expect(repository.cloneURL(for: gitTransport) == repository.url + ".git")
+    }
+}
+
 // MARK: - Helpers
 private extension GitHubClientRepositoriesTests {
     var owner: String {

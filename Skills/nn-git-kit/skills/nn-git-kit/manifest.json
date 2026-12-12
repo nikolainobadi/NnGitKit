@@ -6,7 +6,7 @@
     "sha": "5529290289d525be914a05eba4d1695eb91cd4d2",
     "tag": null
   },
-  "scannedAt": "2026-12-11T15:55:55Z",
+  "scannedAt": "2026-12-12T18:00:00Z",
   "files": {
     "Sources/NnGitKit/Client/BranchUpstream.swift": "0876c8184959857d0b47d988457b88c958dcc978ecda0de5267aa95fc0ce76dc",
     "Sources/NnGitKit/Client/CommitActivity.swift": "1d7642f345b6fb31adf8bd2bd9662ec37bb7ebbc882aa176984d2ad154127499",
@@ -30,10 +30,11 @@
     "Sources/NnGitKit/Client/GitError.swift": "cd47acf9840584c638c660bc4f31fd8727921e9c87edc7c9366a42abe8ecc9ea",
     "Sources/NnGitKit/Client/GitHubClient+PullRequests.swift": "4b52933cd4424a2da4435ab529ab47397b0944349e3f512d45b97bcc1cd3adda",
     "Sources/NnGitKit/Client/GitHubClient+Releases.swift": "184a15690fc1db0fb4ccbf70c4abbd2bf9e7379f79d6ad3120f26bdaeb95b666",
-    "Sources/NnGitKit/Client/GitHubClient+Repos.swift": "c054a11aeb222b67532861d1a051ab639e318772a5ccd865d55e6bc68c70e4a1",
+    "Sources/NnGitKit/Client/GitHubClient+Repos.swift": "231c408ab3e8dd16659b018172e91b68b4b32b542e13995b00f93aa73ec9f6e5",
     "Sources/NnGitKit/Client/GitHubClient.swift": "2a9b06d4d117a6239ff85bfb6254b8659f048025f3820e3ca1fe19c8d3c5e936",
     "Sources/NnGitKit/Client/GitHubError.swift": "f2566469d55da3518f735bb7b674bb574d05fd7f32c1188993d6ce7301956c22",
-    "Sources/NnGitKit/Client/GitHubRepository.swift": "a884f17e3e9aeb0d1c3634766dad28676d83b101be45af540f9fbe22b6577a9d",
+    "Sources/NnGitKit/Client/GitHubRepository.swift": "3f5d8915fb4555f675066d88f3e9213b213d05a933af57babb973a939475a8cd",
+    "Sources/NnGitKit/Client/GitTransport.swift": "9c29063ee12c59a9f2ac060fd77b7ea0fe18bdf3a28832baf27a738d10f695be",
     "Sources/NnGitKit/Client/LocalBranch.swift": "1eda69199aa8a2db6ce71e09c0b5ccd6229f90e6e93201515c9ae654c9e33077",
     "Sources/NnGitKit/Client/PullRequestDetails.swift": "0f4c6a92fef3ff2b54a879412bea2c54295473ef1872be3584e69711b82f2875",
     "Sources/NnGitKit/Client/RemoteBranchRef.swift": "d8a3e67e2ea385c460003af1c14d9a5628159e0475f44594bc326e56e6fb0b88",
@@ -49,7 +50,7 @@
     "Sources/NnGitKit/DefaultBranch/DefaultRefCandidatesBuilder.swift": "2f26562c3ff5db0ce57356df612ece841e480e2278d3a95bf4a49c21e9e112d9",
     "Sources/NnGitKit/Running/GitCommand.swift": "84d019880551081f798e9f929751de5a5abc7ef82c3dbdc542ff6a8b187b6a0e",
     "Sources/NnGitKit/Running/GitCommandRunner.swift": "1dd1a6619eeb802fa41d44c40a0d009348d83334ffc580256a1d656b4904a500",
-    "Sources/NnGitKit/Running/GitHubCommand.swift": "810b1eac9747435be551266185474e85d5613120cb4917724753663239ffd3c7",
+    "Sources/NnGitKit/Running/GitHubCommand.swift": "7c0b127adf4fdab7059dfe088f1a7841b41e9db8da60d43a739c9daad9a5148a",
     "Sources/NnGitKit/Running/GitResetMode.swift": "caf2c181d554581262a1fec004799ece8db75a22dabd6cd175a43f52d243ae38",
     "Sources/NnGitKit/Running/WorktreeRemovalForce.swift": "6cd629d0e154115da63b887ec100d9c1782425c3b05c6bad9a72e7eae986ec8a",
     "Sources/NnGitTesting/Exports.swift": "595e5db11092c3b238f5ade5389a667c87a5de08f4cb2e1ed7c5201dd05f6842",
@@ -257,6 +258,12 @@
       "file": "Sources/NnGitKit/Client/GitHubRepository.swift",
       "doc": "ApiReference.md",
       "anchor": "GitHubRepository",
+      "conforms": []
+    },
+    "GitTransport": {
+      "file": "Sources/NnGitKit/Client/GitTransport.swift",
+      "doc": "ApiReference.md",
+      "anchor": "GitTransport",
       "conforms": []
     }
   }

@@ -21,3 +21,11 @@ public struct GitHubRepository: Sendable, Equatable {
         self.pushedAt = pushedAt
     }
 }
+
+// MARK: - Clone URL
+extension GitHubRepository {
+    /// The URL to clone from: `sshURL` for `.ssh`, otherwise the HTTPS `url` ending in `.git`.
+    public func cloneURL(for gitTransport: GitTransport?) -> String {
+        return gitTransport == .ssh ? sshURL : url + ".git"
+    }
+}

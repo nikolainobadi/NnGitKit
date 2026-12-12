@@ -12,6 +12,16 @@ extension GitHubClient {
         return try readAPI(.apiRead(endpoint: endpoint, jq: ".login"), endpoint: endpoint).flatMap(nonEmpty)
     }
 
+    public func gitTransport() throws -> GitTransport? {
+        let result = try runner.runGitHub(.gitTransport, at: nil)
+
+        guard result.exitCode == 0, let value = nonEmpty(result.output) else {
+            return nil
+        }
+
+        return GitTransport(rawValue: value)
+    }
+
     public func repoExists(_ repo: String) throws -> Bool {
         let endpoint = "repos/\(repo)"
 

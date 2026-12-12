@@ -80,7 +80,7 @@ struct ProcessGitRunner: GitCommandRunner {
 }
 ```
 
-`GitCommand` has 74 cases and `GitHubCommand` has 19. You rarely build them by hand. The clients choose them. Both are `Equatable` and `Sendable`. `GitCommand.arguments(at:)` and `GitHubCommand.arguments` are the only public members.
+`GitCommand` has 74 cases and `GitHubCommand` has 20. You rarely build them by hand. The clients choose them. Both are `Equatable` and `Sendable`. `GitCommand.arguments(at:)` and `GitHubCommand.arguments` are the only public members.
 <!-- /type:GitCommandRunner -->
 
 ---
@@ -251,6 +251,7 @@ public struct GitHubClient: Sendable {
 | Method | Returns | Command (path) | Failure |
 |--------|---------|----------------|---------|
 | `isAuthenticated()` | `Bool` | `.authStatus` (nil) | `false` |
+| `gitTransport()` | `GitTransport?` | `.gitTransport` (nil) | **`nil`** on non-zero exit, empty output, or a value other than `https`/`ssh`. Throws only if the runner throws |
 | `authenticatedLogin()` | `String?` | `.apiRead(endpoint: "user", jq: ".login")` (nil) | API read |
 | `repoExists(_:)` | `Bool` | `.apiRead(endpoint: "repos/<repo>", jq: ".full_name")` (nil) | 404 → `false` |
 | `repositoryOwner(at:)` | `String?` | `.repoOwner` (path) | **throws** `commandFailed` |
@@ -344,6 +345,7 @@ All are `Sendable` and `Equatable` structs or enums with public memberwise initi
 <!-- type:GitHubRepository -->
 ### GitHubRepository
 `name`, `nameWithOwner`, `description` (`""` when GitHub has none), `isArchived`, `isFork`, `url`, `sshURL`, `pushedAt: Date?` (`nil` when GitHub reports no push).
+`cloneURL(for: GitTransport?) -> String` returns `sshURL` for `.ssh`, and `url + ".git"` for `.https` or `nil`.
 <!-- /type:GitHubRepository -->
 
 <!-- type:FetchResult -->
@@ -355,6 +357,11 @@ All are `Sendable` and `Equatable` structs or enums with public memberwise initi
 ### RepositoryRootLookup
 `.found(path: String)` or `.notFound(output: String)`. Use it instead of `repositoryRoot` when you need git's reason.
 <!-- /type:RepositoryRootLookup -->
+
+<!-- type:GitTransport -->
+### GitTransport
+`String` raw values: `.https`, `.ssh`. gh's `git_protocol` setting.
+<!-- /type:GitTransport -->
 
 <!-- type:RepoVisibility -->
 ### RepoVisibility
