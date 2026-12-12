@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-12
+
+### Added
+- `GitHubClient.repositories(ownedBy:limit:includeArchived:)` lists an owner's repositories as `GitHubRepository` values, with a default limit of 1,000 and archived repositories excluded by default.
+- `GitHubClient.repository(_:)` fetches a single repository as a `GitHubRepository` and returns `nil` when GitHub cannot resolve it.
+- `GitHubClient.gitTransport()` reads the GitHub CLI's HTTPS or SSH preference. Pass it to `GitHubRepository.cloneURL(for:)` to select a clone URL. The URL defaults to HTTPS if the preference is unavailable.
+- `GitHubCommand.repoList(owner:limit:includeArchived:)`, `.repoDetails(repo:)`, and `.gitTransport` generate the corresponding GitHub CLI arguments. Update exhaustive switches over `GitHubCommand` to handle the new cases (breaking).
+
 ## [1.1.1] - 2026-11-28
 
 ### Changed
@@ -65,7 +73,8 @@ Full rewrite. NnGitKit now ships the standalone git/GitHub kit extracted from Gi
 - Swift 6.0 strict concurrency support
 - CI via GitHub Actions
 
-[Unreleased]: https://github.com/nikolainobadi/NnGitKit/compare/1.1.1...HEAD
+[Unreleased]: https://github.com/nikolainobadi/NnGitKit/compare/1.2.0...HEAD
+[1.2.0]: https://github.com/nikolainobadi/NnGitKit/compare/1.1.1...1.2.0
 [1.1.1]: https://github.com/nikolainobadi/NnGitKit/compare/1.1.0...1.1.1
 [1.1.0]: https://github.com/nikolainobadi/NnGitKit/compare/1.0.0...1.1.0
 [1.0.0]: https://github.com/nikolainobadi/NnGitKit/compare/v0.6.1...v1.0.0

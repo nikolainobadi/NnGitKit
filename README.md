@@ -25,7 +25,7 @@ NnGitKit never launches processes itself. You supply a `GitCommandRunner`, so th
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/nikolainobadi/NnGitKit.git", from: "1.1.1")
+    .package(url: "https://github.com/nikolainobadi/NnGitKit.git", from: "1.2.0")
 ],
 targets: [
     .target(
@@ -116,6 +116,10 @@ try gitHub.createRepo(
     remote: "origin"
 )
 ```
+
+Use `repositories(ownedBy:limit:includeArchived:)` to list an owner's repositories as `GitHubRepository` values. By default, it returns up to 1,000 repositories and excludes archived repositories. Use `repository(_:)` to look up a single repository by its `owner/name`.
+
+Pass the result of `gitTransport()` to `GitHubRepository.cloneURL(for:)` to select the clone URL using the GitHub CLI's configured protocol. The method uses HTTPS when no protocol is available.
 
 ### Errors
 

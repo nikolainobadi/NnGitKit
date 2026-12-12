@@ -24,6 +24,8 @@ swift test --filter NnGitKitTests.GitClientBranchesTests # Run a single test sui
 - `Skills/nn-git-kit/skills/nn-git-kit/manifest.json` pins the sha and per-file hashes of the `Sources/`
   state the docs describe. Regenerate it when the docs are updated.
 
+`.claude/settings.json` enables the `nn-git-kit` and `nn-testing` plugins for this repository.
+
 Requires Swift 6.4 tools and macOS 15+. Every target treats warnings as errors.
 
 ## Architecture
@@ -44,6 +46,8 @@ NnGitKit is a dependency-free Swift package (macOS-only, SPM-only) with two libr
 - **The package never launches processes.** All execution goes through a consumer-supplied `GitCommandRunner`. NnGitKit must stay free of any shell or process dependency.
 - **Arguments, not shell strings.** Every value is passed as its own argument, so names containing shell metacharacters stay literal.
 - **Exit codes are data.** Runners report non-zero exits, and clients decide whether that is an error (`runExpectingSuccess`) or a meaningful answer (for example, `isAncestor`, or a 404 from the GitHub API meaning "not found").
+- **GitHub repository reads have distinct output contracts.** `repositories(ownedBy:limit:includeArchived:)` decodes a JSON array and defaults to 1,000 results with archived repositories excluded. `repository(_:)` decodes one JSON object and returns `nil` when a failed lookup contains `Could not resolve to a Repository`. Both throw `GitHubError.unexpectedOutput` for undecodable JSON.
+- **Clone URLs follow gh’s configured transport.** `GitHubClient.gitTransport()` reads `gh config get git_protocol` and returns `nil` for a non-zero exit, empty output, or an unrecognized value. `GitHubRepository.cloneURL(for:)` uses `sshURL` for `.ssh` and appends `.git` to `url` for `.https` or `nil`.
 - **Cloning runs in the destination's parent folder.** `GitClient.clone(url:to:)` takes an absolute destination, with an existing parent folder and no existing destination. It runs `.clone(url:destination:)` at that parent path; mock results must use the parent path too.
 - **Ignored path listings differ.** `ignoredTrackedPaths(at:)` finds tracked files matching `.gitignore`; `ignoredUntrackedPaths(at:)` uses all standard exclude sources and collapses fully ignored folders into entries ending in `/`. Its output is NUL-separated and paths are not trimmed.
 - New git or gh functionality means adding a `GitCommand`/`GitHubCommand` case with its arguments, a client method that runs and parses it, and tests at both levels.
@@ -53,4 +57,5 @@ NnGitKit is a dependency-free Swift package (macOS-only, SPM-only) with two libr
 - `Tests/NnGitKitTests/` is organized by component: `Client/GitClient/`, `Client/GitHubClient/`, `Client/Models/`, `DefaultBranch/`, `Running/`, and `NnGitTesting/`.
 - Uses Swift Testing (`import Testing`, `@Test`, `#expect`), not XCTest.
 - Client tests script runner results with `MockGitCommandRunner.GitResult`/`GitHubResult` and assert the exact command sequence through `RecordingGitCommandRunner`.
+- `GitHubClientRepositoriesTests` scripts `.repoList`, `.repoDetails`, and `.gitTransport` with a `nil` runner path. Repository fixtures use gh’s JSON field names, including `sshUrl`, and ISO 8601 timestamps for `pushedAt`.
 - `CommandArgumentsTests` verifies the argument list produced for each command case.

@@ -244,7 +244,7 @@ public struct GitHubClient: Sendable {
 
 `repo` arguments are `"owner/name"`. Most commands run with a `nil` working directory. The exceptions take `at path:`.
 
-**API reads** (`gh api`) return `nil` when the failure output contains `(HTTP 404)` and throw `GitHubError.requestFailed(endpoint:output:)` for any other failure. **Other gh commands** throw `GitHubError.commandFailed` on non-zero exit.
+**API reads** (`gh api`) return `nil` when the failure output contains `(HTTP 404)` and throw `GitHubError.requestFailed(endpoint:output:)` for any other failure. For non-API commands, use the failure behavior in the method table.
 
 ### Auth & Repos
 
@@ -258,13 +258,15 @@ public struct GitHubClient: Sendable {
 | `repositoryNameWithOwner(at:)` | `String?` | `.repoNameWithOwner` (path) | **`nil`** on any non-zero exit |
 | `repositoryVisibility(of:)` | `RepoVisibility` | `.repoVisibility(repo:)` (nil) | throws. Unknown value → `unexpectedOutput` |
 | `defaultBranch(of:)` | `String` | `.repoDefaultBranch(repo:)` (nil) | throws. Empty → `unexpectedOutput` |
-| `repositories(ownedBy:limit:includeArchived:)` | `[GitHubRepository]` | `.repoList(owner:limit:includeArchived:)` (nil) | throws. Defaults: `limit: 1000`, `includeArchived: false` (passes `--no-archived`). Undecodable JSON → `unexpectedOutput` |
-| `repository(_:)` | `GitHubRepository?` | `.repoDetails(repo:)` (nil) | **`nil`** when the output contains `Could not resolve to a Repository`. Other failures throw `commandFailed`. Undecodable JSON → `unexpectedOutput` |
+| `repositories(ownedBy:limit:includeArchived:)` | `[GitHubRepository]` | `.repoList(owner:limit:includeArchived:)` (nil) | throws. Defaults: `limit: 1000`, `includeArchived: false` (passes `--no-archived`). Pass `includeArchived: true` to remove the archive filter. An empty list returns `[]`. Undecodable JSON → `unexpectedOutput` |
+| `repository(_:)` | `GitHubRepository?` | `.repoDetails(repo:)` (nil) | **`nil`** on a non-zero exit with `Could not resolve to a Repository` in the output. Other failures throw `commandFailed`. Undecodable JSON → `unexpectedOutput` |
 | `fileContents(atPath:in:)` | `String?` | `.apiReadRaw(endpoint: "repos/<repo>/contents/<path>")` (nil) | API read. Raw, untrimmed content |
 | `licenseSPDX(in:)` | `String?` | `.apiRead(endpoint: "repos/<repo>/license", jq: ".license.spdx_id")` (nil) | API read. `NOASSERTION` → `nil` |
 | `createRepo(_:visibility:license:)` | `Void` | `.createRepo(repo:visibility:license:)` (nil) | throws |
 | `createRepo(_:visibility:description:sourcePath:remote:)` | `Void` | `.createRepoFromSource(...)` (nil) | throws. Creates a GitHub repo from an existing local repo and adds `remote`. Does not push commits (`--push` is not passed) |
 | `cloneRepo(_:into:)` | `Void` | `.cloneRepo(repo:destinationPath:)` (nil) | throws |
+
+Use `repositories(ownedBy:)` with a user or organization login to list repositories, or `repository(_:)` with an `"owner/name"` to look up one repository. To select a clone URL using gh’s configured transport, pass the result of `gitTransport()` to the repository’s `cloneURL(for:)`. An unknown transport selects HTTPS.
 
 ### Pull Requests
 
