@@ -138,6 +138,34 @@ extension GitClientHistoryTests {
     }
 }
 
+// MARK: - Commit Dates
+extension GitClientHistoryTests {
+    @Test
+    func `Commit dates are read newest first`() throws {
+        let dates = [Date(timeIntervalSince1970: 2_000), Date(timeIntervalSince1970: 1_000)]
+        let sut = makeSUT(dates: dates)
+
+        #expect(try sut.commitDates(reachableFrom: "HEAD", at: testRepoPath) == dates)
+    }
+
+    @Test
+    func `A commit date that isn't a time is thrown as unreadable`() {
+        let sut = makeSUT(logOutput: "2000\nyesterday\n")
+
+        let error = #expect(throws: GitError.self) {
+            try sut.commitDates(reachableFrom: "HEAD", at: testRepoPath)
+        }
+
+        guard case .unreadableOutput(let command, let unreadable) = error else {
+            Issue.record("Expected unreadable output")
+            return
+        }
+
+        #expect(command == .logCommitDates(revision: "HEAD"))
+        #expect(unreadable == "yesterday")
+    }
+}
+
 // MARK: - Helpers
 private extension GitClientHistoryTests {
     var testRepoPath: String {
@@ -199,11 +227,13 @@ private extension GitClientHistoryTests {
         records: [CommitRecord] = [],
         history: [CommitHistoryEntry] = [],
         refs: [String] = [],
+        dates: [Date] = [],
         logOutput: String? = nil
     ) -> GitClient {
         let logs = [
             result(for: .logCommitRecords(range: "v1.0..HEAD"), output: logOutput ?? records.map(logEntry).joined()),
-            result(for: .logHistory(revision: "HEAD"), output: logOutput ?? history.map(historyLogEntry).joined())
+            result(for: .logHistory(revision: "HEAD"), output: logOutput ?? history.map(historyLogEntry).joined()),
+            result(for: .logCommitDates(revision: "HEAD"), output: logOutput ?? dates.map({ "\(Int($0.timeIntervalSince1970))\n" }).joined())
         ]
         let refNames = result(for: .refNames(prefix: "refs/notes"), output: refs.map({ $0 + "\n" }).joined())
         let paths = records.filter({ $0.parentShas.count < 2 }).map(pathsResult)

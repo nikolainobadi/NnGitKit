@@ -39,6 +39,16 @@ struct GitClientNotesRealGitTests {
 
         #expect(try sut.commitsWithNotes(ref: testRef, at: repository.path).sorted() == annotated.sorted())
     }
+
+    @Test
+    func `Each change to a notes ref has a commit date`() throws {
+        let (sut, repository) = try makeSUT()
+        defer { repository.delete() }
+        try repository.git("notes", "--ref=\(testRef)", "add", "-m", "Looks good", "HEAD")
+        try repository.git("notes", "--ref=\(testRef)", "append", "-m", "Tested on macOS", "HEAD")
+
+        #expect(try sut.commitDates(reachableFrom: testRef, at: repository.path).count == 2)
+    }
 }
 
 // MARK: - Helpers

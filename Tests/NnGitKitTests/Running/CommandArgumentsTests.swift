@@ -469,6 +469,11 @@ extension CommandArgumentsTests {
     func `Full ref names are listed under a prefix`() {
         #expect(GitCommand.refNames(prefix: "refs/notes").arguments(at: "/repo") == ["-C", "/repo", "for-each-ref", "--format=%(refname)", "refs/notes"])
     }
+
+    @Test
+    func `Commit dates are read from the given revision`() {
+        #expect(GitCommand.logCommitDates(revision: "v1.0").arguments(at: "/repo") == ["-C", "/repo", "log", "--format=%ct", "v1.0", "--"])
+    }
 }
 
 // MARK: - Notes
