@@ -8,6 +8,10 @@ extension GitClient {
         try runExpectingSuccess(.commit(message: message), at: path)
     }
 
+    public func commitAll(message: String, at path: String) throws {
+        throw CancellationError()
+    }
+
     public func commitAllowingEmpty(message: String, at path: String) throws {
         try runExpectingSuccess(.commitAllowingEmpty(message: message), at: path)
     }
