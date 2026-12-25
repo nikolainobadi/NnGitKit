@@ -32,6 +32,31 @@ struct GitClientClonesTests {
     }
 }
 
+// MARK: - Detached Checkouts
+extension GitClientClonesTests {
+    @Test
+    func `A detached checkout keeps changes and runs hooks by default`() throws {
+        let (sut, runner) = makeSUT()
+
+        try sut.checkOutDetached(testCommit, at: testClonePath)
+
+        #expect(runner.gitCalls == [.init(command: checkoutCommand(), path: testClonePath)])
+    }
+
+    @Test
+    func `Discarding changes and skipping hooks are passed on separately`() throws {
+        let (sut, runner) = makeSUT()
+
+        try sut.checkOutDetached(testCommit, discardingChanges: true, at: testClonePath)
+        try sut.checkOutDetached(testCommit, runningHooks: false, at: testClonePath)
+
+        #expect(runner.gitCalls == [
+            .init(command: checkoutCommand(force: true), path: testClonePath),
+            .init(command: checkoutCommand(skipsHooks: true), path: testClonePath)
+        ])
+    }
+}
+
 // MARK: - Helpers
 private extension GitClientClonesTests {
     var testRepoPath: String {
@@ -42,8 +67,16 @@ private extension GitClientClonesTests {
         return "/clone"
     }
 
+    var testCommit: String {
+        return "abc123"
+    }
+
     var cloneCommand: GitCommand {
         return .cloneShared(repository: testRepoPath, destination: testClonePath)
+    }
+
+    func checkoutCommand(force: Bool = false, skipsHooks: Bool = false) -> GitCommand {
+        return .checkoutDetached(commit: testCommit, force: force, skipsHooks: skipsHooks)
     }
 }
 
@@ -52,7 +85,10 @@ private extension GitClientClonesTests {
     func makeSUT(cloneOutput: GitCommandOutput = .init(exitCode: 0, output: "")) -> (sut: GitClient, runner: RecordingGitCommandRunner) {
         let runner = RecordingGitCommandRunner(
             gitResults: [
-                .init(command: cloneCommand, path: testRepoPath, output: cloneOutput)
+                .init(command: cloneCommand, path: testRepoPath, output: cloneOutput),
+                .init(command: checkoutCommand(), path: testClonePath, output: .init(exitCode: 0, output: "")),
+                .init(command: checkoutCommand(force: true), path: testClonePath, output: .init(exitCode: 0, output: "")),
+                .init(command: checkoutCommand(skipsHooks: true), path: testClonePath, output: .init(exitCode: 0, output: ""))
             ],
             gitHubResults: []
         )

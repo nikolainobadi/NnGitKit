@@ -506,4 +506,15 @@ extension CommandArgumentsTests {
 
         #expect(arguments == ["-C", "/repo", "clone", "--shared", "--no-checkout", "--quiet", "--", "/repo", "/clones/my app"])
     }
+
+    @Test
+    func `A detached checkout keeps changes and runs hooks unless told otherwise`() {
+        let plain = GitCommand.checkoutDetached(commit: "abc123", force: false, skipsHooks: false).arguments(at: "/clone")
+        let forced = GitCommand.checkoutDetached(commit: "abc123", force: true, skipsHooks: false).arguments(at: "/clone")
+        let withoutHooks = GitCommand.checkoutDetached(commit: "abc123", force: false, skipsHooks: true).arguments(at: "/clone")
+
+        #expect(plain == ["-C", "/clone", "checkout", "--quiet", "--detach", "abc123"])
+        #expect(forced == ["-C", "/clone", "checkout", "--quiet", "--force", "--detach", "abc123"])
+        #expect(withoutHooks == ["-C", "/clone", "-c", "core.hooksPath=/dev/null", "checkout", "--quiet", "--detach", "abc123"])
+    }
 }

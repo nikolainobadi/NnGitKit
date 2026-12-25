@@ -18,6 +18,61 @@ struct GitClientClonesRealGitTests {
     }
 }
 
+// MARK: - Detached Checkouts
+extension GitClientClonesRealGitTests {
+    @Test
+    func `Each commit's files appear in a shared clone`() throws {
+        let (sut, repository, clonePath) = try makeSUT()
+        defer { delete(repository, clonePath: clonePath) }
+        try sut.createSharedClone(of: repository.path, at: clonePath)
+
+        try sut.checkOutDetached(try repository.git("rev-parse", "HEAD~1"), at: clonePath)
+        let olderText = try fileText(in: clonePath)
+        try sut.checkOutDetached(try repository.git("rev-parse", "HEAD"), at: clonePath)
+        let newerText = try fileText(in: clonePath)
+
+        #expect(olderText == "first")
+        #expect(newerText == "second")
+    }
+
+    @Test
+    func `Uncommitted changes stop a checkout unless they are discarded`() throws {
+        let (sut, repository, clonePath) = try makeSUT()
+        defer { delete(repository, clonePath: clonePath) }
+        let uncommittedText = "uncommitted"
+        let olderCommit = try repository.git("rev-parse", "HEAD~1")
+        try sut.createSharedClone(of: repository.path, at: clonePath)
+        try repository.git("-C", clonePath, "checkout", "--quiet", "--detach", "HEAD")
+        try uncommittedText.write(toFile: clonePath + "/file.txt", atomically: true, encoding: .utf8)
+
+        #expect(throws: GitError.self) {
+            try sut.checkOutDetached(olderCommit, at: clonePath)
+        }
+        #expect(try fileText(in: clonePath) == uncommittedText)
+
+        try sut.checkOutDetached(olderCommit, discardingChanges: true, at: clonePath)
+
+        #expect(try fileText(in: clonePath) == "first")
+    }
+
+    @Test
+    func `A checkout hook runs unless hooks are turned off`() throws {
+        let (sut, repository, clonePath) = try makeSUT()
+        defer { delete(repository, clonePath: clonePath) }
+        let hookOutputPath = clonePath + "/.git/hook-ran"
+        try sut.createSharedClone(of: repository.path, at: clonePath)
+        try addCheckoutHook("touch '\(hookOutputPath)'", in: clonePath)
+
+        try sut.checkOutDetached("HEAD", runningHooks: false, at: clonePath)
+        let ranWhenTurnedOff = FileManager.default.fileExists(atPath: hookOutputPath)
+        try sut.checkOutDetached("HEAD", at: clonePath)
+        let ranByDefault = FileManager.default.fileExists(atPath: hookOutputPath)
+
+        #expect(!ranWhenTurnedOff)
+        #expect(ranByDefault)
+    }
+}
+
 // MARK: - Helpers
 private extension GitClientClonesRealGitTests {
     func state(of repository: TemporaryGitRepository) throws -> [String] {
@@ -27,6 +82,19 @@ private extension GitClientClonesRealGitTests {
             try repository.git("worktree", "list", "--porcelain"),
             try repository.git("config", "--local", "--list")
         ]
+    }
+
+    func fileText(in folder: String) throws -> String {
+        return try String(contentsOfFile: folder + "/file.txt", encoding: .utf8)
+    }
+
+    func addCheckoutHook(_ script: String, in clonePath: String) throws {
+        let folder = clonePath + "/.git/hooks"
+        let hook = folder + "/post-checkout"
+
+        try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+        try "#!/bin/sh\n\(script)\n".write(toFile: hook, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: hook)
     }
 
     func delete(_ repository: TemporaryGitRepository, clonePath: String) {
