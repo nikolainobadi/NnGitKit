@@ -7,4 +7,8 @@ extension GitClient {
     public func createSharedClone(of repository: String, at clonePath: String) throws {
         try runExpectingSuccess(.cloneShared(repository: repository, destination: clonePath), at: repository)
     }
+
+    public func checkOutDetached(_ commit: String, discardingChanges: Bool = false, runningHooks: Bool = true, at path: String) throws {
+        throw CancellationError()
+    }
 }

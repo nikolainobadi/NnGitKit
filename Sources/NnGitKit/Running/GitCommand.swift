@@ -87,6 +87,7 @@ public enum GitCommand: Equatable, Sendable {
     case refNames(prefix: String)
     case logCommitDates(revision: String)
     case cloneShared(repository: String, destination: String)
+    case checkoutDetached(commit: String, force: Bool, skipsHooks: Bool)
 }
 
 // MARK: - Arguments
@@ -281,6 +282,8 @@ extension GitCommand {
             return ["log", "--format=%ct", revision, "--"]
         case .cloneShared(let repository, let destination):
             return ["clone", "--shared", "--no-checkout", "--quiet", "--", repository, destination]
+        case .checkoutDetached:
+            return []
         }
     }
 }
