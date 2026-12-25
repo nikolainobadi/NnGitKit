@@ -52,6 +52,10 @@ extension GitClient {
             return nil
         }
     }
+
+    public func refNames(under prefix: String, at path: String) throws -> [String] {
+        throw CancellationError()
+    }
 }
 
 // MARK: - Private Methods
