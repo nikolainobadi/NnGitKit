@@ -8,7 +8,11 @@ extension GitClient {
         try runExpectingSuccess(.cloneShared(repository: repository, destination: clonePath), at: repository)
     }
 
+    /// Checks out `commit` without a branch, leaving `HEAD` detached.
+    ///
+    /// By default this acts like plain git: a checkout that would overwrite uncommitted changes throws, and hooks run.
+    /// - Warning: Passing true for `discardingChanges` loses uncommitted changes to tracked files, and any untracked files in the way of the commit's files.
     public func checkOutDetached(_ commit: String, discardingChanges: Bool = false, runningHooks: Bool = true, at path: String) throws {
-        throw CancellationError()
+        try runExpectingSuccess(.checkoutDetached(commit: commit, force: discardingChanges, skipsHooks: !runningHooks), at: path)
     }
 }

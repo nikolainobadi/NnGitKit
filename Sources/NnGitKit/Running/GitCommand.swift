@@ -282,8 +282,11 @@ extension GitCommand {
             return ["log", "--format=%ct", revision, "--"]
         case .cloneShared(let repository, let destination):
             return ["clone", "--shared", "--no-checkout", "--quiet", "--", repository, destination]
-        case .checkoutDetached:
-            return []
+        case .checkoutDetached(let commit, let force, let skipsHooks):
+            let hookOptions = skipsHooks ? ["-c", "core.hooksPath=/dev/null"] : []
+            let forceFlags = force ? ["--force"] : []
+
+            return hookOptions + ["checkout", "--quiet"] + forceFlags + ["--detach", commit]
         }
     }
 }
