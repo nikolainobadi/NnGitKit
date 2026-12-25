@@ -83,6 +83,43 @@ struct GitClientHistoryTests {
     }
 }
 
+// MARK: - Full History
+extension GitClientHistoryTests {
+    @Test
+    func `The history is read newest first with each commit's parents`() throws {
+        let merge = CommitHistoryEntry(sha: "ccc333", parentShas: ["aaa111", "bbb222"], message: "Merge side\n\nReviewed-by: Jane Doe")
+        let older = CommitHistoryEntry(sha: "aaa111", parentShas: ["fff999"], message: "Fix login")
+        let sut = makeSUT(history: [merge, older])
+
+        #expect(try sut.history(at: testRepoPath) == [merge, older])
+    }
+
+    @Test
+    func `A root commit in the history has no parents`() throws {
+        let root = CommitHistoryEntry(sha: "aaa111", parentShas: [], message: "First commit")
+        let sut = makeSUT(history: [root])
+
+        #expect(try sut.history(at: testRepoPath) == [root])
+    }
+
+    @Test
+    func `A history entry that can't be read is thrown as unreadable`() {
+        let sut = makeSUT(logOutput: "\u{1e}aaa111")
+
+        let error = #expect(throws: GitError.self) {
+            try sut.history(at: testRepoPath)
+        }
+
+        guard case .unreadableOutput(let command, let unreadable) = error else {
+            Issue.record("Expected unreadable output")
+            return
+        }
+
+        #expect(command == .logHistory(revision: "HEAD"))
+        #expect(unreadable == "aaa111")
+    }
+}
+
 // MARK: - Helpers
 private extension GitClientHistoryTests {
     var testRepoPath: String {
@@ -121,20 +158,32 @@ private extension GitClientHistoryTests {
         return "\u{1e}" + fields.joined(separator: "\0") + "\n"
     }
 
+    func historyLogEntry(_ entry: CommitHistoryEntry) -> String {
+        let fields = [entry.sha, entry.parentShas.joined(separator: " "), entry.message + "\n"]
+
+        return "\u{1e}" + fields.joined(separator: "\0") + "\n"
+    }
+
+    func result(for command: GitCommand, output: String) -> MockGitCommandRunner.GitResult {
+        return .init(command: command, path: testRepoPath, output: .init(exitCode: 0, output: output))
+    }
+
     func pathsResult(for record: CommitRecord) -> MockGitCommandRunner.GitResult {
         let output = record.paths.map({ $0 + "\0" }).joined()
 
-        return .init(command: .diffTreePaths(commit: record.sha), path: testRepoPath, output: .init(exitCode: 0, output: output))
+        return result(for: .diffTreePaths(commit: record.sha), output: output)
     }
 }
 
 // MARK: - SUT
 private extension GitClientHistoryTests {
-    func makeSUT(records: [CommitRecord] = [], logOutput: String? = nil) -> GitClient {
-        let output = logOutput ?? records.map(logEntry).joined()
-        let log = MockGitCommandRunner.GitResult(command: .logCommitRecords(range: "v1.0..HEAD"), path: testRepoPath, output: .init(exitCode: 0, output: output))
+    func makeSUT(records: [CommitRecord] = [], history: [CommitHistoryEntry] = [], logOutput: String? = nil) -> GitClient {
+        let logs = [
+            result(for: .logCommitRecords(range: "v1.0..HEAD"), output: logOutput ?? records.map(logEntry).joined()),
+            result(for: .logHistory(revision: "HEAD"), output: logOutput ?? history.map(historyLogEntry).joined())
+        ]
         let paths = records.filter({ $0.parentShas.count < 2 }).map(pathsResult)
 
-        return .init(runner: MockGitCommandRunner(gitResults: [log] + paths, gitHubResults: []))
+        return .init(runner: MockGitCommandRunner(gitResults: logs + paths, gitHubResults: []))
     }
 }

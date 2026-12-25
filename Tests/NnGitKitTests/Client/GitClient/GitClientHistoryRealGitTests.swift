@@ -31,6 +31,33 @@ struct GitClientHistoryRealGitTests {
     }
 }
 
+// MARK: - Full History
+extension GitClientHistoryRealGitTests {
+    @Test
+    func `The history includes merges and the commits they brought in`() throws {
+        let (sut, repository) = try makeSUT()
+        defer { repository.delete() }
+        try repository.git("switch", "--quiet", "--create", "side")
+        try repository.git("commit", "--quiet", "--allow-empty", "--message", "Side work")
+        try repository.git("switch", "--quiet", "main")
+        try repository.git("merge", "--quiet", "--no-ff", "--message", "Merge side", "side")
+
+        let history = try sut.history(at: repository.path)
+
+        #expect(history.map(\.message) == ["Merge side", "Side work", "First commit"])
+        #expect(history.map(\.parentShas.count) == [2, 1, 0])
+    }
+
+    @Test
+    func `The history starts at the given revision`() throws {
+        let (sut, repository) = try makeSUT()
+        defer { repository.delete() }
+        try repository.git("commit", "--quiet", "--allow-empty", "--message", "Second commit")
+
+        #expect(try sut.history(from: "HEAD~1", at: repository.path).map(\.message) == ["First commit"])
+    }
+}
+
 // MARK: - SUT
 private extension GitClientHistoryRealGitTests {
     func makeSUT() throws -> (sut: GitClient, repository: TemporaryGitRepository) {

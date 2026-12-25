@@ -443,4 +443,11 @@ extension CommandArgumentsTests {
 
         #expect(arguments == ["-C", "/repo", "diff-tree", "-r", "--root", "--no-commit-id", "--name-only", "-z", "--no-renames", "abc123"])
     }
+
+    @Test
+    func `History is read from the given revision with merges included`() {
+        let arguments = GitCommand.logHistory(revision: "v1.0").arguments(at: "/repo")
+
+        #expect(arguments == ["-C", "/repo", "log", "--topo-order", "--format=%x1e%H%x00%P%x00%B", "v1.0", "--"])
+    }
 }
