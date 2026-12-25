@@ -270,8 +270,8 @@ extension GitCommand {
             return ["notes", "--ref=\(ref)", "add", "-m", message, commit]
         case .notesShow(let ref, let commit):
             return ["notes", "--ref=\(ref)", "show", commit]
-        case .notesList:
-            return []
+        case .notesList(let ref):
+            return ["notes", "--ref=\(ref)", "list"]
         }
     }
 }

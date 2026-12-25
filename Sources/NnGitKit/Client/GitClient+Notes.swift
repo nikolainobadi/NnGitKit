@@ -19,7 +19,20 @@ extension GitClient {
         }
     }
 
+    /// The full SHA of each commit that has a note in the notes ref `ref`, in the order git lists them.
+    ///
+    /// A ref without notes, or one that doesn't exist, gives an empty list. Pass a full ref, such as `refs/notes/commits`.
     public func commitsWithNotes(ref: String, at path: String) throws -> [String] {
-        throw CancellationError()
+        let command = GitCommand.notesList(ref: ref)
+
+        return try lines(of: runExpectingSuccess(command, at: path)).map { line in
+            let columns = line.split(separator: " ")
+
+            guard columns.count == 2 else {
+                throw GitError.unreadableOutput(command: command, output: line)
+            }
+
+            return String(columns[1])
+        }
     }
 }
