@@ -474,4 +474,11 @@ extension CommandArgumentsTests {
 
         #expect(arguments == ["-C", "/repo", "notes", "--ref=refs/notes/review", "add", "-m", "Reviewed-by: Jane Doe", "abc123"])
     }
+
+    @Test
+    func `A commit's note is shown from its ref`() {
+        let arguments = GitCommand.notesShow(ref: "refs/notes/review", commit: "abc123").arguments(at: "/repo")
+
+        #expect(arguments == ["-C", "/repo", "notes", "--ref=refs/notes/review", "show", "abc123"])
+    }
 }

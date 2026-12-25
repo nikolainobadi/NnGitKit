@@ -14,6 +14,17 @@ struct GitClientNotesRealGitTests {
         }
         #expect(try repository.git("notes", "--ref=\(testRef)", "show", "HEAD") == firstNote)
     }
+
+    @Test
+    func `A missing note has no text and an unknown commit is thrown`() throws {
+        let (sut, repository) = try makeSUT()
+        defer { repository.delete() }
+
+        #expect(try sut.noteText(for: "HEAD", ref: testRef, at: repository.path) == nil)
+        #expect(throws: GitError.self) {
+            try sut.noteText(for: "unknown", ref: testRef, at: repository.path)
+        }
+    }
 }
 
 // MARK: - Helpers

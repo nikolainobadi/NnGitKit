@@ -32,6 +32,45 @@ struct GitClientNotesTests {
     }
 }
 
+// MARK: - Reading a Note
+extension GitClientNotesTests {
+    @Test
+    func `A note keeps its blank lines`() throws {
+        let note = "Looks good\n\nTested on macOS.\n\nReviewed-by: Jane Doe"
+        let sut = makeSUT(showOutput: .init(exitCode: 0, output: note + "\n")).sut
+
+        let text = try #require(try sut.noteText(for: testCommit, ref: testRef, at: testRepoPath))
+
+        #expect(text == note)
+    }
+
+    @Test
+    func `A commit without a note has no text`() throws {
+        let sut = makeSUT(showOutput: .init(exitCode: 1, output: "error: no note found for object abc123.")).sut
+
+        #expect(try sut.noteText(for: testCommit, ref: testRef, at: testRepoPath) == nil)
+    }
+
+    @Test
+    func `Any other failure to read a note is thrown`() {
+        let failure = GitCommandOutput(exitCode: 128, output: "fatal: failed to resolve 'abc123' as a valid ref.")
+        let sut = makeSUT(showOutput: failure).sut
+
+        let error = #expect(throws: GitError.self) {
+            try sut.noteText(for: testCommit, ref: testRef, at: testRepoPath)
+        }
+
+        guard case .commandFailed(let command, let exitCode, let output) = error else {
+            Issue.record("Expected a failed command")
+            return
+        }
+
+        #expect(command == .notesShow(ref: testRef, commit: testCommit))
+        #expect(exitCode == failure.exitCode)
+        #expect(output == failure.output)
+    }
+}
+
 // MARK: - Helpers
 private extension GitClientNotesTests {
     var testRepoPath: String {
@@ -57,10 +96,14 @@ private extension GitClientNotesTests {
 
 // MARK: - SUT
 private extension GitClientNotesTests {
-    func makeSUT(addOutput: GitCommandOutput = .init(exitCode: 0, output: "")) -> (sut: GitClient, runner: RecordingGitCommandRunner) {
+    func makeSUT(
+        addOutput: GitCommandOutput = .init(exitCode: 0, output: ""),
+        showOutput: GitCommandOutput = .init(exitCode: 0, output: "")
+    ) -> (sut: GitClient, runner: RecordingGitCommandRunner) {
         let runner = RecordingGitCommandRunner(
             gitResults: [
-                .init(command: addCommand, path: testRepoPath, output: addOutput)
+                .init(command: addCommand, path: testRepoPath, output: addOutput),
+                .init(command: .notesShow(ref: testRef, commit: testCommit), path: testRepoPath, output: showOutput)
             ],
             gitHubResults: []
         )
