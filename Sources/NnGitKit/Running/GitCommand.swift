@@ -79,6 +79,8 @@ public enum GitCommand: Equatable, Sendable {
     case logCommitRecords(range: String)
     case diffTreePaths(commit: String)
     case logHistory(revision: String)
+    case catFileBlob(revision: String, path: String)
+    case lsTreeNames(revision: String, path: String)
 }
 
 // MARK: - Arguments
@@ -257,6 +259,10 @@ extension GitCommand {
             return ["diff-tree", "-r", "--root", "--no-commit-id", "--name-only", "-z", "--no-renames", commit]
         case .logHistory(let revision):
             return ["log", "--topo-order", "--format=%x1e%H%x00%P%x00%B", revision, "--"]
+        case .catFileBlob:
+            return []
+        case .lsTreeNames:
+            return []
         }
     }
 }

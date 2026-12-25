@@ -36,6 +36,10 @@ extension GitClient {
             return .init(sha: fields[0], parentShas: parentShas(from: fields[1]), message: message(from: fields[2]))
         }
     }
+
+    public func fileText(of filePath: String, atRevision revision: String, at path: String) throws -> String? {
+        throw CancellationError()
+    }
 }
 
 // MARK: - Private Methods
