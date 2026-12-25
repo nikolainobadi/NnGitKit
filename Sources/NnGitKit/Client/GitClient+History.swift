@@ -53,8 +53,11 @@ extension GitClient {
         }
     }
 
+    /// The full name of every ref under `prefix`, such as `refs/heads/main`.
+    ///
+    /// Git matches whole path components: `refs/notes` matches `refs/notes/review`, but `refs/notes/rev` doesn't.
     public func refNames(under prefix: String, at path: String) throws -> [String] {
-        throw CancellationError()
+        return try lines(of: runExpectingSuccess(.refNames(prefix: prefix), at: path))
     }
 }
 

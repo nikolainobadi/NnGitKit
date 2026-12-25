@@ -273,8 +273,8 @@ extension GitCommand {
             return ["notes", "--ref=\(ref)", "show", commit]
         case .notesList(let ref):
             return ["notes", "--ref=\(ref)", "list"]
-        case .refNames:
-            return []
+        case .refNames(let prefix):
+            return ["for-each-ref", "--format=%(refname)", prefix]
         }
     }
 }
