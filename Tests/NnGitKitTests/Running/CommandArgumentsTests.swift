@@ -450,4 +450,18 @@ extension CommandArgumentsTests {
 
         #expect(arguments == ["-C", "/repo", "log", "--topo-order", "--format=%x1e%H%x00%P%x00%B", "v1.0", "--"])
     }
+
+    @Test
+    func `A file is read as a blob at the revision`() {
+        let arguments = GitCommand.catFileBlob(revision: "abc123", path: "Docs/Release Notes.md").arguments(at: "/repo")
+
+        #expect(arguments == ["-C", "/repo", "cat-file", "blob", "abc123:Docs/Release Notes.md"])
+    }
+
+    @Test
+    func `A path is looked up from the top of the revision's tree`() {
+        let arguments = GitCommand.lsTreeNames(revision: "abc123", path: "Docs/Release Notes.md").arguments(at: "/repo")
+
+        #expect(arguments == ["-C", "/repo", "ls-tree", "--full-tree", "--name-only", "-z", "abc123", "--", "Docs/Release Notes.md"])
+    }
 }
