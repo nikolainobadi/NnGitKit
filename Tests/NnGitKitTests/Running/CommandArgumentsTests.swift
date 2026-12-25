@@ -481,4 +481,9 @@ extension CommandArgumentsTests {
 
         #expect(arguments == ["-C", "/repo", "notes", "--ref=refs/notes/review", "show", "abc123"])
     }
+
+    @Test
+    func `Notes are listed from their ref`() {
+        #expect(GitCommand.notesList(ref: "refs/notes/review").arguments(at: "/repo") == ["-C", "/repo", "notes", "--ref=refs/notes/review", "list"])
+    }
 }

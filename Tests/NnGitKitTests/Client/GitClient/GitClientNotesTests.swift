@@ -71,6 +71,41 @@ extension GitClientNotesTests {
     }
 }
 
+// MARK: - Listing Annotated Commits
+extension GitClientNotesTests {
+    @Test
+    func `Each annotated commit is listed`() throws {
+        let commits = ["abc123", "def456"]
+        let sut = makeSUT(listOutput: notesList(for: commits)).sut
+
+        #expect(try sut.commitsWithNotes(ref: testRef, at: testRepoPath) == commits)
+    }
+
+    @Test
+    func `A ref without notes gives an empty list`() throws {
+        let sut = makeSUT(listOutput: notesList(for: [])).sut
+
+        #expect(try sut.commitsWithNotes(ref: testRef, at: testRepoPath).isEmpty)
+    }
+
+    @Test
+    func `A notes list that can't be read is thrown as unreadable`() {
+        let sut = makeSUT(listOutput: "abc123\n").sut
+
+        let error = #expect(throws: GitError.self) {
+            try sut.commitsWithNotes(ref: testRef, at: testRepoPath)
+        }
+
+        guard case .unreadableOutput(let command, let unreadable) = error else {
+            Issue.record("Expected unreadable output")
+            return
+        }
+
+        #expect(command == .notesList(ref: testRef))
+        #expect(unreadable == "abc123")
+    }
+}
+
 // MARK: - Helpers
 private extension GitClientNotesTests {
     var testRepoPath: String {
@@ -92,18 +127,24 @@ private extension GitClientNotesTests {
     var addCommand: GitCommand {
         return .notesAdd(ref: testRef, message: testNote, commit: testCommit)
     }
+
+    func notesList(for commits: [String]) -> String {
+        return commits.map({ "b10b\($0) \($0)\n" }).joined()
+    }
 }
 
 // MARK: - SUT
 private extension GitClientNotesTests {
     func makeSUT(
         addOutput: GitCommandOutput = .init(exitCode: 0, output: ""),
-        showOutput: GitCommandOutput = .init(exitCode: 0, output: "")
+        showOutput: GitCommandOutput = .init(exitCode: 0, output: ""),
+        listOutput: String = ""
     ) -> (sut: GitClient, runner: RecordingGitCommandRunner) {
         let runner = RecordingGitCommandRunner(
             gitResults: [
                 .init(command: addCommand, path: testRepoPath, output: addOutput),
-                .init(command: .notesShow(ref: testRef, commit: testCommit), path: testRepoPath, output: showOutput)
+                .init(command: .notesShow(ref: testRef, commit: testCommit), path: testRepoPath, output: showOutput),
+                .init(command: .notesList(ref: testRef), path: testRepoPath, output: .init(exitCode: 0, output: listOutput))
             ],
             gitHubResults: []
         )

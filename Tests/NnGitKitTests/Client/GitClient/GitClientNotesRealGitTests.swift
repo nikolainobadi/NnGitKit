@@ -25,6 +25,20 @@ struct GitClientNotesRealGitTests {
             try sut.noteText(for: "unknown", ref: testRef, at: repository.path)
         }
     }
+
+    @Test
+    func `Every commit with a note in the ref is listed`() throws {
+        let (sut, repository) = try makeSUT()
+        defer { repository.delete() }
+        try repository.git("commit", "--quiet", "--allow-empty", "--message", "Second commit")
+        try repository.git("commit", "--quiet", "--allow-empty", "--message", "Third commit")
+        let annotated = [try repository.git("rev-parse", "HEAD~2"), try repository.git("rev-parse", "HEAD")]
+        try repository.git("notes", "--ref=\(testRef)", "add", "-m", "Looks good", annotated[0])
+        try repository.git("notes", "--ref=\(testRef)", "add", "-m", "Looks good", annotated[1])
+        try repository.git("notes", "--ref=refs/notes/other", "add", "-m", "Looks good", "HEAD~1")
+
+        #expect(try sut.commitsWithNotes(ref: testRef, at: repository.path).sorted() == annotated.sorted())
+    }
 }
 
 // MARK: - Helpers
