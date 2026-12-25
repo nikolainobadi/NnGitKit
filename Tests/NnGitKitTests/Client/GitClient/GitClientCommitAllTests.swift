@@ -53,6 +53,20 @@ extension GitClientCommitAllTests {
         #expect(error.localizedDescription == failure(of: .writeTree, output: refusal).localizedDescription)
         #expect(runner.gitCalls == calls([.writeTree]))
     }
+
+    @Test
+    func `A failed restore is thrown with the original failure`() throws {
+        let commitRefusal = GitCommandOutput(exitCode: 1, output: "The commit hook found a problem.")
+        let restoreRefusal = GitCommandOutput(exitCode: 128, output: "fatal: Unable to create '/repo/.git/index.lock': File exists.")
+        let sut = makeSUT(commitOutput: commitRefusal, restoreOutput: restoreRefusal).sut
+
+        let error = try #require(#expect(throws: GitIndexRestoreError.self) {
+            try sut.commitAll(message: testMessage, at: testRepoPath)
+        })
+
+        #expect(error.originalError.localizedDescription == failure(of: commitCommand, output: commitRefusal).localizedDescription)
+        #expect(error.restoreError.localizedDescription == failure(of: restoreCommand, output: restoreRefusal).localizedDescription)
+    }
 }
 
 // MARK: - Helpers
@@ -91,14 +105,15 @@ private extension GitClientCommitAllTests {
     func makeSUT(
         savingOutput: GitCommandOutput? = nil,
         stagingOutput: GitCommandOutput = .init(exitCode: 0, output: ""),
-        commitOutput: GitCommandOutput = .init(exitCode: 0, output: "")
+        commitOutput: GitCommandOutput = .init(exitCode: 0, output: ""),
+        restoreOutput: GitCommandOutput = .init(exitCode: 0, output: "")
     ) -> (sut: GitClient, runner: RecordingGitCommandRunner) {
         let runner = RecordingGitCommandRunner(
             gitResults: [
                 .init(command: .writeTree, path: testRepoPath, output: savingOutput ?? .init(exitCode: 0, output: testTree + "\n")),
                 .init(command: .addAll, path: testRepoPath, output: stagingOutput),
                 .init(command: commitCommand, path: testRepoPath, output: commitOutput),
-                .init(command: restoreCommand, path: testRepoPath, output: .init(exitCode: 0, output: ""))
+                .init(command: restoreCommand, path: testRepoPath, output: restoreOutput)
             ],
             gitHubResults: []
         )
