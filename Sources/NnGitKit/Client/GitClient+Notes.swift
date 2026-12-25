@@ -7,4 +7,8 @@ extension GitClient {
     public func addNote(_ text: String, to commit: String, ref: String, at path: String) throws {
         try runExpectingSuccess(.notesAdd(ref: ref, message: text, commit: commit), at: path)
     }
+
+    public func noteText(for commit: String, ref: String, at path: String) throws -> String? {
+        throw CancellationError()
+    }
 }

@@ -82,6 +82,7 @@ public enum GitCommand: Equatable, Sendable {
     case catFileBlob(revision: String, path: String)
     case lsTreeNames(revision: String, path: String)
     case notesAdd(ref: String, message: String, commit: String)
+    case notesShow(ref: String, commit: String)
 }
 
 // MARK: - Arguments
@@ -266,6 +267,8 @@ extension GitCommand {
             return ["ls-tree", "--full-tree", "--name-only", "-z", revision, "--", path]
         case .notesAdd(let ref, let message, let commit):
             return ["notes", "--ref=\(ref)", "add", "-m", message, commit]
+        case .notesShow:
+            return []
         }
     }
 }
