@@ -427,3 +427,20 @@ extension CommandArgumentsTests {
         #expect(arguments == ["-C", "/repo", "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"])
     }
 }
+
+// MARK: - History & Files
+extension CommandArgumentsTests {
+    @Test
+    func `Commit records are read oldest first along first parents`() {
+        let arguments = GitCommand.logCommitRecords(range: "v1.0..HEAD").arguments(at: "/repo")
+
+        #expect(arguments == ["-C", "/repo", "log", "--reverse", "--topo-order", "--first-parent", "--format=%x1e%H%x00%h%x00%P%x00%at%x00%ct%x00%B", "v1.0..HEAD", "--"])
+    }
+
+    @Test
+    func `A commit's changed paths are listed without renames`() {
+        let arguments = GitCommand.diffTreePaths(commit: "abc123").arguments(at: "/repo")
+
+        #expect(arguments == ["-C", "/repo", "diff-tree", "-r", "--root", "--no-commit-id", "--name-only", "-z", "--no-renames", "abc123"])
+    }
+}

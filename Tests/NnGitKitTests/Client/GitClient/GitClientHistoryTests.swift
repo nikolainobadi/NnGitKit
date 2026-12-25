@@ -1,0 +1,140 @@
+import Testing
+import Foundation
+import NnGitKit
+import NnGitTesting
+
+struct GitClientHistoryTests {
+    @Test
+    func `Commits keep git's order and each lists its own paths`() throws {
+        let older = makeRecord(sha: "aaa111", paths: ["Old.swift", "New name.swift"])
+        let newer = makeRecord(sha: "bbb222", parentShas: ["aaa111"], paths: ["Other.swift"])
+        let sut = makeSUT(records: [older, newer])
+
+        #expect(try sut.commits(from: "v1.0", to: "HEAD", at: testRepoPath) == [older, newer])
+    }
+
+    @Test
+    func `A root commit has no parents`() throws {
+        let sut = makeSUT(records: [makeRecord(parentShas: [])])
+
+        let commit = try #require(try sut.commits(from: "v1.0", to: "HEAD", at: testRepoPath).first)
+
+        #expect(commit.parentShas.isEmpty)
+    }
+
+    @Test
+    func `A merge lists both parents and no paths`() throws {
+        let merge = makeRecord(parentShas: ["aaa111", "bbb222"], paths: [])
+        let sut = makeSUT(records: [merge])
+
+        #expect(try sut.commits(from: "v1.0", to: "HEAD", at: testRepoPath) == [merge])
+    }
+
+    @Test
+    func `Author and commit times are read separately`() throws {
+        let authoredAt = Date(timeIntervalSince1970: 1_000)
+        let committedAt = Date(timeIntervalSince1970: 2_000)
+        let sut = makeSUT(records: [makeRecord(authoredAt: authoredAt, committedAt: committedAt)])
+
+        let commit = try #require(try sut.commits(from: "v1.0", to: "HEAD", at: testRepoPath).first)
+
+        #expect(commit.authoredAt == authoredAt)
+        #expect(commit.committedAt == committedAt)
+    }
+
+    @Test
+    func `A message keeps its blank lines`() throws {
+        let message = "Fix login\n\nKeep the session open.\n\nReviewed-by: Jane Doe"
+        let sut = makeSUT(records: [makeRecord(message: message)])
+
+        #expect(try sut.commits(from: "v1.0", to: "HEAD", at: testRepoPath).map(\.message) == [message])
+    }
+
+    @Test
+    func `A path keeps its leading space`() throws {
+        let paths = [" notes.txt", "README.md"]
+        let sut = makeSUT(records: [makeRecord(paths: paths)])
+
+        #expect(try sut.commits(from: "v1.0", to: "HEAD", at: testRepoPath).map(\.paths) == [paths])
+    }
+
+    @Test
+    func `A range without commits gives an empty list`() throws {
+        let sut = makeSUT(records: [])
+
+        #expect(try sut.commits(from: "v1.0", to: "HEAD", at: testRepoPath).isEmpty)
+    }
+
+    @Test
+    func `A commit record that can't be read is thrown as unreadable`() {
+        let sut = makeSUT(logOutput: "\u{1e}aaa111")
+
+        let error = #expect(throws: GitError.self) {
+            try sut.commits(from: "v1.0", to: "HEAD", at: testRepoPath)
+        }
+
+        guard case .unreadableOutput(let command, let unreadable) = error else {
+            Issue.record("Expected unreadable output")
+            return
+        }
+
+        #expect(command == .logCommitRecords(range: "v1.0..HEAD"))
+        #expect(unreadable == "aaa111")
+    }
+}
+
+// MARK: - Helpers
+private extension GitClientHistoryTests {
+    var testRepoPath: String {
+        return "/repo"
+    }
+
+    func makeRecord(
+        sha: String = "abc123def",
+        parentShas: [String] = ["fff999"],
+        authoredAt: Date = Date(timeIntervalSince1970: 100),
+        committedAt: Date = Date(timeIntervalSince1970: 100),
+        message: String = "Fix login",
+        paths: [String] = ["Login.swift"]
+    ) -> CommitRecord {
+        return .init(
+            sha: sha,
+            shortSha: String(sha.prefix(4)),
+            parentShas: parentShas,
+            authoredAt: authoredAt,
+            committedAt: committedAt,
+            message: message,
+            paths: paths
+        )
+    }
+
+    func logEntry(_ record: CommitRecord) -> String {
+        let fields = [
+            record.sha,
+            record.shortSha,
+            record.parentShas.joined(separator: " "),
+            String(Int(record.authoredAt.timeIntervalSince1970)),
+            String(Int(record.committedAt.timeIntervalSince1970)),
+            record.message + "\n"
+        ]
+
+        return "\u{1e}" + fields.joined(separator: "\0") + "\n"
+    }
+
+    func pathsResult(for record: CommitRecord) -> MockGitCommandRunner.GitResult {
+        let output = record.paths.map({ $0 + "\0" }).joined()
+
+        return .init(command: .diffTreePaths(commit: record.sha), path: testRepoPath, output: .init(exitCode: 0, output: output))
+    }
+}
+
+// MARK: - SUT
+private extension GitClientHistoryTests {
+    func makeSUT(records: [CommitRecord] = [], logOutput: String? = nil) -> GitClient {
+        let output = logOutput ?? records.map(logEntry).joined()
+        let log = MockGitCommandRunner.GitResult(command: .logCommitRecords(range: "v1.0..HEAD"), path: testRepoPath, output: .init(exitCode: 0, output: output))
+        let paths = records.filter({ $0.parentShas.count < 2 }).map(pathsResult)
+
+        return .init(runner: MockGitCommandRunner(gitResults: [log] + paths, gitHubResults: []))
+    }
+}
