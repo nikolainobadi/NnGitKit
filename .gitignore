@@ -25,3 +25,6 @@ serviceKey/
 otherFiles/
 .nnex/pending/
 .nnci/results/
+
+# Agent step plans
+.agent-steps/
