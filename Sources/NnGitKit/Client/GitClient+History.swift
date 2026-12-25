@@ -27,6 +27,10 @@ extension GitClient {
             )
         }
     }
+
+    public func history(from revision: String = "HEAD", at path: String) throws -> [CommitHistoryEntry] {
+        throw CancellationError()
+    }
 }
 
 // MARK: - Private Methods
