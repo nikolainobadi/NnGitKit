@@ -58,6 +58,19 @@ extension GitClientHistoryRealGitTests {
     }
 }
 
+// MARK: - Ref Names
+extension GitClientHistoryRealGitTests {
+    @Test
+    func `Branches, tags and notes refs are listed by their full names`() throws {
+        let (sut, repository) = try makeSUT()
+        defer { repository.delete() }
+        try repository.git("tag", "v1.0")
+        try repository.git("notes", "--ref=refs/notes/review", "add", "-m", "Looks good", "HEAD")
+
+        #expect(try sut.refNames(under: "refs", at: repository.path) == ["refs/heads/main", "refs/notes/review", "refs/tags/v1.0"])
+    }
+}
+
 // MARK: - SUT
 private extension GitClientHistoryRealGitTests {
     func makeSUT() throws -> (sut: GitClient, repository: TemporaryGitRepository) {

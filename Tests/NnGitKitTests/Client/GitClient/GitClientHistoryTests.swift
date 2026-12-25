@@ -120,6 +120,24 @@ extension GitClientHistoryTests {
     }
 }
 
+// MARK: - Ref Names
+extension GitClientHistoryTests {
+    @Test
+    func `Each ref under a prefix is listed`() throws {
+        let refs = ["refs/notes/commits", "refs/notes/review"]
+        let sut = makeSUT(refs: refs)
+
+        #expect(try sut.refNames(under: "refs/notes", at: testRepoPath) == refs)
+    }
+
+    @Test
+    func `A prefix without refs gives an empty list`() throws {
+        let sut = makeSUT(refs: [])
+
+        #expect(try sut.refNames(under: "refs/notes", at: testRepoPath).isEmpty)
+    }
+}
+
 // MARK: - Helpers
 private extension GitClientHistoryTests {
     var testRepoPath: String {
@@ -177,13 +195,19 @@ private extension GitClientHistoryTests {
 
 // MARK: - SUT
 private extension GitClientHistoryTests {
-    func makeSUT(records: [CommitRecord] = [], history: [CommitHistoryEntry] = [], logOutput: String? = nil) -> GitClient {
+    func makeSUT(
+        records: [CommitRecord] = [],
+        history: [CommitHistoryEntry] = [],
+        refs: [String] = [],
+        logOutput: String? = nil
+    ) -> GitClient {
         let logs = [
             result(for: .logCommitRecords(range: "v1.0..HEAD"), output: logOutput ?? records.map(logEntry).joined()),
             result(for: .logHistory(revision: "HEAD"), output: logOutput ?? history.map(historyLogEntry).joined())
         ]
+        let refNames = result(for: .refNames(prefix: "refs/notes"), output: refs.map({ $0 + "\n" }).joined())
         let paths = records.filter({ $0.parentShas.count < 2 }).map(pathsResult)
 
-        return .init(runner: MockGitCommandRunner(gitResults: logs + paths, gitHubResults: []))
+        return .init(runner: MockGitCommandRunner(gitResults: logs + paths + [refNames], gitHubResults: []))
     }
 }
