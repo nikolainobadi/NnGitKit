@@ -18,4 +18,8 @@ extension GitClient {
             return nil
         }
     }
+
+    public func commitsWithNotes(ref: String, at path: String) throws -> [String] {
+        throw CancellationError()
+    }
 }
