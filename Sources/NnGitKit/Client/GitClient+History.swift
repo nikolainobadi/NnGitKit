@@ -59,6 +59,10 @@ extension GitClient {
     public func refNames(under prefix: String, at path: String) throws -> [String] {
         return try lines(of: runExpectingSuccess(.refNames(prefix: prefix), at: path))
     }
+
+    public func commitDates(reachableFrom revision: String, at path: String) throws -> [Date] {
+        throw CancellationError()
+    }
 }
 
 // MARK: - Private Methods

@@ -85,6 +85,7 @@ public enum GitCommand: Equatable, Sendable {
     case notesShow(ref: String, commit: String)
     case notesList(ref: String)
     case refNames(prefix: String)
+    case logCommitDates(revision: String)
 }
 
 // MARK: - Arguments
@@ -275,6 +276,8 @@ extension GitCommand {
             return ["notes", "--ref=\(ref)", "list"]
         case .refNames(let prefix):
             return ["for-each-ref", "--format=%(refname)", prefix]
+        case .logCommitDates:
+            return []
         }
     }
 }
