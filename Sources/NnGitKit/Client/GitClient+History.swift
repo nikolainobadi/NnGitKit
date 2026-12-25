@@ -28,8 +28,13 @@ extension GitClient {
         }
     }
 
+    /// Every commit reachable from `revision`, newest first, with a commit always before its parents.
+    ///
+    /// Merges are included. To leave them out, keep only the entries with at most one parent.
     public func history(from revision: String = "HEAD", at path: String) throws -> [CommitHistoryEntry] {
-        throw CancellationError()
+        return try records(of: .logHistory(revision: revision), fieldCount: 3, at: path) { fields in
+            return .init(sha: fields[0], parentShas: parentShas(from: fields[1]), message: message(from: fields[2]))
+        }
     }
 }
 
