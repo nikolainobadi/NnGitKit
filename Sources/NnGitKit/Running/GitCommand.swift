@@ -267,8 +267,8 @@ extension GitCommand {
             return ["ls-tree", "--full-tree", "--name-only", "-z", revision, "--", path]
         case .notesAdd(let ref, let message, let commit):
             return ["notes", "--ref=\(ref)", "add", "-m", message, commit]
-        case .notesShow:
-            return []
+        case .notesShow(let ref, let commit):
+            return ["notes", "--ref=\(ref)", "show", commit]
         }
     }
 }
