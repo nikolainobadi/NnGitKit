@@ -264,8 +264,8 @@ extension GitCommand {
             return ["cat-file", "blob", "\(revision):\(path)"]
         case .lsTreeNames(let revision, let path):
             return ["ls-tree", "--full-tree", "--name-only", "-z", revision, "--", path]
-        case .notesAdd:
-            return []
+        case .notesAdd(let ref, let message, let commit):
+            return ["notes", "--ref=\(ref)", "add", "-m", message, commit]
         }
     }
 }
