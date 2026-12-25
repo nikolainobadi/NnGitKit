@@ -465,3 +465,13 @@ extension CommandArgumentsTests {
         #expect(arguments == ["-C", "/repo", "ls-tree", "--full-tree", "--name-only", "-z", "abc123", "--", "Docs/Release Notes.md"])
     }
 }
+
+// MARK: - Notes
+extension CommandArgumentsTests {
+    @Test
+    func `A note is added to its ref without forcing an overwrite`() {
+        let arguments = GitCommand.notesAdd(ref: "refs/notes/review", message: "Reviewed-by: Jane Doe", commit: "abc123").arguments(at: "/repo")
+
+        #expect(arguments == ["-C", "/repo", "notes", "--ref=refs/notes/review", "add", "-m", "Reviewed-by: Jane Doe", "abc123"])
+    }
+}
