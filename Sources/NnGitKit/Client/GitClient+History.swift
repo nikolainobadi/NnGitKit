@@ -60,8 +60,20 @@ extension GitClient {
         return try lines(of: runExpectingSuccess(.refNames(prefix: prefix), at: path))
     }
 
+    /// The commit time of every commit reachable from `revision`, in git's log order, newest first.
+    ///
+    /// This works for any ref. For example, each change to a notes ref is a commit, so passing `refs/notes/commits` shows how often and when its notes changed.
+    /// Pass a notes ref by its full name, because git doesn't expand a short one here.
     public func commitDates(reachableFrom revision: String, at path: String) throws -> [Date] {
-        throw CancellationError()
+        let command = GitCommand.logCommitDates(revision: revision)
+
+        return try lines(of: runExpectingSuccess(command, at: path)).map { line in
+            guard let seconds = TimeInterval(line) else {
+                throw GitError.unreadableOutput(command: command, output: line)
+            }
+
+            return Date(timeIntervalSince1970: seconds)
+        }
     }
 }
 
