@@ -497,3 +497,13 @@ extension CommandArgumentsTests {
         #expect(GitCommand.notesList(ref: "refs/notes/review").arguments(at: "/repo") == ["-C", "/repo", "notes", "--ref=refs/notes/review", "list"])
     }
 }
+
+// MARK: - Shared Clones
+extension CommandArgumentsTests {
+    @Test
+    func `A shared clone borrows objects and checks out nothing`() {
+        let arguments = GitCommand.cloneShared(repository: "/repo", destination: "/clones/my app").arguments(at: "/repo")
+
+        #expect(arguments == ["-C", "/repo", "clone", "--shared", "--no-checkout", "--quiet", "--", "/repo", "/clones/my app"])
+    }
+}
