@@ -76,6 +76,8 @@ public enum GitCommand: Equatable, Sendable {
     case clone(url: String, destination: String)
     case stashList
     case lsFilesIgnoredOthers
+    case logCommitRecords(range: String)
+    case diffTreePaths(commit: String)
 }
 
 // MARK: - Arguments
@@ -248,6 +250,10 @@ extension GitCommand {
             return ["stash", "list"]
         case .lsFilesIgnoredOthers:
             return ["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"]
+        case .logCommitRecords:
+            return []
+        case .diffTreePaths:
+            return []
         }
     }
 }
