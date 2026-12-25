@@ -37,8 +37,20 @@ extension GitClient {
         }
     }
 
+    /// The file's text at `revision`, exactly as the runner gave it, or nil when the file doesn't exist there.
+    ///
+    /// `filePath` is relative to the repository root. This is for text files; a binary file's contents may not survive as a `String`.
+    /// An unknown revision throws, and so does a path to a folder.
     public func fileText(of filePath: String, atRevision revision: String, at path: String) throws -> String? {
-        throw CancellationError()
+        do {
+            return try untrimmedOutput(of: .catFileBlob(revision: revision, path: filePath), at: path)
+        } catch let error as GitError {
+            guard try isMissing(filePath, atRevision: revision, at: path) else {
+                throw error
+            }
+
+            return nil
+        }
     }
 }
 
@@ -64,6 +76,13 @@ private extension GitClient {
 
     func message(from field: String) -> String {
         return field.trimmingCharacters(in: .newlines)
+    }
+
+    /// Git fails the same way for a missing file and an unknown revision. Listing the path succeeds, with no output, only for a missing file.
+    func isMissing(_ filePath: String, atRevision revision: String, at path: String) throws -> Bool {
+        let listing = try runner.runGit(.lsTreeNames(revision: revision, path: filePath), at: path)
+
+        return listing.exitCode == 0 && listing.output.isEmpty
     }
 
     func changedPaths(ofCommit sha: String, at path: String) throws -> [String] {

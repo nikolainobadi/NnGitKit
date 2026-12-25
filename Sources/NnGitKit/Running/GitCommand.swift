@@ -259,10 +259,10 @@ extension GitCommand {
             return ["diff-tree", "-r", "--root", "--no-commit-id", "--name-only", "-z", "--no-renames", commit]
         case .logHistory(let revision):
             return ["log", "--topo-order", "--format=%x1e%H%x00%P%x00%B", revision, "--"]
-        case .catFileBlob:
-            return []
-        case .lsTreeNames:
-            return []
+        case .catFileBlob(let revision, let path):
+            return ["cat-file", "blob", "\(revision):\(path)"]
+        case .lsTreeNames(let revision, let path):
+            return ["ls-tree", "--full-tree", "--name-only", "-z", revision, "--", path]
         }
     }
 }
