@@ -1,6 +1,59 @@
+import Foundation
+
 // MARK: - History
 extension GitClient {
+    /// The commits after `start` up to and including `end`, oldest first, following first parents only.
+    ///
+    /// A renamed file gives both its old and its new path. A merge, which has more than one parent, gives no paths.
+    /// This runs one extra git command for each commit that isn't a merge.
     public func commits(from start: String, to end: String, at path: String) throws -> [CommitRecord] {
-        throw CancellationError()
+        let command = GitCommand.logCommitRecords(range: "\(start)..\(end)")
+
+        return try records(of: command, fieldCount: 6, at: path) { fields in
+            guard let authoredAt = TimeInterval(fields[3]), let committedAt = TimeInterval(fields[4]) else {
+                return nil
+            }
+
+            let parentShas = parentShas(from: fields[2])
+
+            return .init(
+                sha: fields[0],
+                shortSha: fields[1],
+                parentShas: parentShas,
+                authoredAt: Date(timeIntervalSince1970: authoredAt),
+                committedAt: Date(timeIntervalSince1970: committedAt),
+                message: message(from: fields[5]),
+                paths: parentShas.count > 1 ? [] : try changedPaths(ofCommit: fields[0], at: path)
+            )
+        }
+    }
+}
+
+// MARK: - Private Methods
+private extension GitClient {
+    /// Splits a log into its records and their NUL-separated fields. The last field may hold anything, such as a whole message.
+    /// Throws when a record has too few fields or `makeRecord` returns nil for it.
+    func records<Record>(of command: GitCommand, fieldCount: Int, at path: String, makeRecord: ([String]) throws -> Record?) throws -> [Record] {
+        return try untrimmedOutput(of: command, at: path).split(separator: "\u{1e}").map { record in
+            let fields = record.split(separator: "\0", maxSplits: fieldCount - 1, omittingEmptySubsequences: false).map(String.init)
+
+            guard fields.count == fieldCount, let result = try makeRecord(fields) else {
+                throw GitError.unreadableOutput(command: command, output: String(record))
+            }
+
+            return result
+        }
+    }
+
+    func parentShas(from field: String) -> [String] {
+        return field.split(separator: " ").map(String.init)
+    }
+
+    func message(from field: String) -> String {
+        return field.trimmingCharacters(in: .newlines)
+    }
+
+    func changedPaths(ofCommit sha: String, at path: String) throws -> [String] {
+        return try untrimmedOutput(of: .diffTreePaths(commit: sha), at: path).split(separator: "\0").map(String.init)
     }
 }

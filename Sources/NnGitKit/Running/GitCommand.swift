@@ -250,10 +250,10 @@ extension GitCommand {
             return ["stash", "list"]
         case .lsFilesIgnoredOthers:
             return ["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"]
-        case .logCommitRecords:
-            return []
-        case .diffTreePaths:
-            return []
+        case .logCommitRecords(let range):
+            return ["log", "--reverse", "--topo-order", "--first-parent", "--format=%x1e%H%x00%h%x00%P%x00%at%x00%ct%x00%B", range, "--"]
+        case .diffTreePaths(let commit):
+            return ["diff-tree", "-r", "--root", "--no-commit-id", "--name-only", "-z", "--no-renames", commit]
         }
     }
 }
