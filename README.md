@@ -15,8 +15,8 @@ NnGitKit never launches processes itself. You supply a `GitCommandRunner`, so th
 ## Features
 
 - Typed `GitCommand` and `GitHubCommand` enums. Every value is passed as its own argument, never interpolated into shell text
-- `GitClient`: status, branches, commits, commit history, files at a revision, git notes, remotes, cloning, shared clones, detached checkouts, tracking, ignored untracked paths, stash listing, tags, worktrees, discard/reset, merged-branch detection, commit activity
-- `GitClient.commitAll(message:at:)`, which commits every change and puts the index back if the commit fails
+- `GitClient`: status, branches, commits, commit history, files at a revision, git notes, ref listing, commit dates reachable from a ref, remotes, cloning, shared clones, detached checkouts, tracking, ignored untracked paths, stash listing, tags, worktrees, discard/reset, merged-branch detection, commit activity
+- `GitClient.commitAll(message:at:)`, which stages and commits every change and attempts to restore the index if staging or committing fails
 - `GitHubClient`: auth, repos, pull requests, releases
 - Default-branch detection helpers
 - `NnGitTesting` library with `MockGitCommandRunner` and `RecordingGitCommandRunner` for tests
@@ -26,7 +26,7 @@ NnGitKit never launches processes itself. You supply a `GitCommandRunner`, so th
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/nikolainobadi/NnGitKit.git", from: "1.2.0")
+    .package(url: "https://github.com/nikolainobadi/NnGitKit.git", from: "1.3.0")
 ],
 targets: [
     .target(
@@ -124,7 +124,7 @@ Pass the result of `gitTransport()` to `GitHubRepository.cloneURL(for:)` to sele
 
 ### Errors
 
-The clients report command failures and unreadable responses with `GitError` or `GitHubError`. Both conform to `LocalizedError`, and their messages include the command or API endpoint and the relevant output. `commitAll(message:at:)` can also throw `GitIndexRestoreError`, which carries both failures when a commit fails and the index can't be put back. Some lookup methods return `nil` or `false` for non-zero exit codes instead. Errors thrown by your runner propagate to the caller.
+The clients report command failures and unreadable responses with `GitError` or `GitHubError`. Both conform to `LocalizedError`, and their messages include the command or API endpoint and the relevant output. `commitAll(message:at:)` can also throw `GitIndexRestoreError`, which carries both failures when staging or committing fails and the index can't be restored. Some lookup methods return `nil` or `false` for non-zero exit codes instead. Errors thrown by your runner propagate to the caller.
 
 ## Testing
 

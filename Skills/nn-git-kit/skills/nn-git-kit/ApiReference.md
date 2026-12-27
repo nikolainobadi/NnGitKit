@@ -15,7 +15,7 @@ Typed `git`/`gh` commands, a runner protocol, and clients that run and parse the
 - **Command** is the `GitCommand`/`GitHubCommand` case the method runs. Tests must script exactly this case (see TestingReference.md).
 - **Non-zero exit** describes what happens when the runner reports a non-zero exit code. "throws" means `GitError.commandFailed` (or `GitHubError.commandFailed` for gh).
 - Successful output is trimmed of surrounding whitespace and newlines unless noted.
-- Errors thrown by the runner itself (for example, a launch failure) always propagate unchanged.
+- Errors thrown by the runner itself (for example, a launch failure) generally propagate unchanged. If staging or committing and the subsequent restore both fail during `commitAll`, `GitIndexRestoreError` carries both errors.
 
 ---
 
@@ -44,7 +44,7 @@ public struct GitCommandOutput: Sendable, Equatable {
 | git arguments | Run `git` with `command.arguments(at: path)`, which is `["-C", path] + <subcommand args>` |
 | gh arguments | Run `gh` with `command.arguments`. Use `path` (when non-nil) as the process working directory, because gh has no `-C` |
 | Non-zero exit | **Return** `GitCommandOutput(exitCode:output:)`. Don't throw. Clients rely on exit codes as answers |
-| Output | Return combined stdout and stderr. Several clients search failure output (for example, gh's `(HTTP 404)`) |
+| Output | Return combined stdout and stderr. Several clients search failure output (for example, gh's `(HTTP 404)`). Preserve whitespace and embedded NULs. `fileText` returns successful output verbatim, so if your runner captures streams separately, keep diagnostics out of that successful payload |
 | Throwing | Only for failures to run at all (missing executable, launch error) |
 | No shell | Pass the argument array straight to the executable. Never join it into a shell string |
 
@@ -156,24 +156,24 @@ Every method below `throws` and takes `at path: String`, the repository (or any 
 | `commitActivity(refs:since:author:at:)` | `[CommitActivity]` | `.logActivity(refs:since:author:)` | throws. `since` goes to `--since`. `author` is a fixed-string match. No merges or renames |
 | `commitChanges(in:at:)` | `[CommitChanges]` | `.logCommitChanges(range:)` | throws. Oldest first, no merges or renames |
 
-`commitAll` puts back only the index. Files changed by a commit hook stay changed, and files marked with `git add --intent-to-add` become untracked again.
+`commitAll` stages all changes, including untracked files. Restoration affects only the index. Files changed by a commit hook stay changed, and files marked with `git add --intent-to-add` become untracked again.
 
 ### Commit History & Files
 
 | Method | Returns | Command | Non-zero exit |
 |--------|---------|---------|---------------|
-| `commits(from:to:at:)` | `[CommitRecord]` | `.logCommitRecords(range: "<from>..<to>")`, then `.diffTreePaths(commit:)` per commit that isn't a merge | throws. Excludes `from`, includes `to`. Oldest first, first parents only. Malformed record → `GitError.unreadableOutput` |
-| `history(from:at:)` | `[CommitHistoryEntry]` | `.logHistory(revision:)` | throws. `from` defaults to `"HEAD"`. Every reachable commit, merges included, newest first and always before its parents. Malformed record → `unreadableOutput` |
+| `commits(from:to:at:)` | `[CommitRecord]` | `.logCommitRecords(range: "<from>..<to>")`, then `.diffTreePaths(commit:)` per commit that isn't a merge | throws. Walks first parents from `to`, excluding commits reachable from `from`. Returns the range oldest first, or `[]` for an empty range. Malformed record → `GitError.unreadableOutput` |
+| `history(from:at:)` | `[CommitHistoryEntry]` | `.logHistory(revision:)` | throws. `from` defaults to `"HEAD"`. Includes every reachable commit, including merges. Topological order puts each commit before its parents. Malformed record → `unreadableOutput` |
 | `fileText(of:atRevision:at:)` | `String?` | `.catFileBlob(revision:path:)`, then `.lsTreeNames(revision:path:)` only if that fails | `nil` when the file doesn't exist at that revision. An unknown revision or a path to a folder throws. **Not trimmed**. The file path is relative to the repository root. Text files only |
 | `refNames(under:at:)` | `[String]` | `.refNames(prefix:)` | throws. Full names, such as `refs/heads/main`. Matches whole path components: `refs/notes` matches `refs/notes/review`, but `refs/notes/rev` doesn't. No matches → `[]` |
-| `commitDates(reachableFrom:at:)` | `[Date]` | `.logCommitDates(revision:)` | throws. Commit times in git's log order, newest first. Works for any ref, including a notes ref given by its full name. Unreadable line → `unreadableOutput` |
+| `commitDates(reachableFrom:at:)` | `[Date]` | `.logCommitDates(revision:)` | throws. Committer timestamps in git's log order. Pass a full notes ref to get the dates of commits that updated the notes. Unreadable line → `unreadableOutput` |
 
 ### Notes
 
 | Method | Returns | Command | Non-zero exit |
 |--------|---------|---------|---------------|
 | `addNote(_:to:ref:at:)` | `Void` | `.notesAdd(ref:message:commit:)` | throws, including when the commit already has a note in that ref. Never overwrites |
-| `noteText(for:ref:at:)` | `String?` | `.notesShow(ref:commit:)` | exit 1 (no note) → `nil`. Other non-zero exits throw, such as for an unknown commit |
+| `noteText(for:ref:at:)` | `String?` | `.notesShow(ref:commit:)` | exit 1 (no note) → `nil`. Other non-zero exits throw, such as for an unknown commit. Successful text has surrounding whitespace and newlines trimmed |
 | `commitsWithNotes(ref:at:)` | `[String]` (full shas) | `.notesList(ref:)` | throws. In git's order. A ref that has no notes or doesn't exist → `[]`. Malformed line → `unreadableOutput` |
 
 Pass `ref` as a full ref, such as `refs/notes/commits` (git's default). Git expands a short name for notes commands but not for a log, so a short name such as `review` works here but fails in `commitDates(reachableFrom:)`.
@@ -185,7 +185,7 @@ Pass `ref` as a full ref, such as `refs/notes/commits` (git's default). Git expa
 | `createSharedClone(of:at:)` | `Void` | `.cloneShared(repository:destination:)` | throws. Both paths must be absolute. Runs in the **source repository**. Checks out no files |
 | `checkOutDetached(_:discardingChanges:runningHooks:at:)` | `Void` | `.checkoutDetached(commit:force:skipsHooks:)` | throws. Defaults: `discardingChanges: false`, `runningHooks: true`, like plain git |
 
-A shared clone borrows the source repository's objects, so it stops working if that repository is deleted or prunes them. The caller deletes the clone. `skipsHooks` is the opposite of `runningHooks`. `discardingChanges: true` loses uncommitted changes to tracked files, and any untracked files in the way.
+A shared clone borrows the source repository's objects, so it stops working if that repository is deleted or prunes them. To populate the clone's working tree at a commit it can resolve, call `checkOutDetached` with the clone's path after creation. This leaves the clone's `HEAD` detached. The caller deletes the clone. `skipsHooks` is the opposite of `runningHooks`. `discardingChanges: true` loses uncommitted changes to tracked files, and any untracked files in the way.
 
 To clone from a URL, use `clone(url:to:)` (see Remotes, Fetch & Push).
 
@@ -445,7 +445,7 @@ public struct GitIndexRestoreError: Error, Sendable {   // LocalizedError; NOT E
 }
 ```
 
-Thrown only by `commitAll(message:at:)`, when a failed commit is followed by a failed restore. `errorDescription` gives the original error's description, then `The index couldn't be restored:` and the restore error's description on a new line.
+Thrown by `commitAll(message:at:)` when staging or committing fails and the subsequent index restore also fails. `errorDescription` gives the original error's description, then `The index couldn't be restored:` and the restore error's description on a new line.
 <!-- /type:GitIndexRestoreError -->
 
 <!-- type:GitHubError -->
@@ -511,5 +511,5 @@ let defaultBranch = DefaultBranchDetector.detect(
 - **Return combined output.** gh writes `(HTTP 404)` to stderr. A runner that drops stderr turns every "not found" into `requestFailed`.
 - **Choose the status method by command.** `uncommittedFiles` collapses untracked directories. `uncommittedPaths` and `untrackedPaths` list every file.
 - **`deleteBranch` force-deletes.** Check merge status first with `branchNames(mergedInto:)` or `contentMergedBranches`.
-- **Commit everything with `commitAll`,** which puts the index back when the commit fails. For other operations that touch staging, snapshot and restore the index with `indexTree` and `restoreIndex(toTree:)`.
+- **Commit everything with `commitAll`,** which attempts to restore the index if staging or committing fails. For other operations that touch staging, snapshot and restore the index with `indexTree` and `restoreIndex(toTree:)`.
 - **`repositoryOwner` throws where `repositoryNameWithOwner` returns `nil`.** Use the latter to probe whether a directory has a GitHub remote.

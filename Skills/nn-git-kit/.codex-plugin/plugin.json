@@ -1,0 +1,13 @@
+{
+  "author" : {
+    "name" : "Nikolai Nobadi"
+  },
+  "description" : "NnGitKit Swift API reference for typed git and gh commands, GitClient and GitHubClient, consumer-supplied command runners, and MockGitCommandRunner / RecordingGitCommandRunner testing utilities.",
+  "interface" : {
+    "category" : "Productivity",
+    "displayName" : "nn-git-kit"
+  },
+  "name" : "nn-git-kit",
+  "skills" : "./skills/",
+  "version" : "1.3.0"
+}

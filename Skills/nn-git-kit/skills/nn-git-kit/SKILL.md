@@ -8,7 +8,7 @@ user-invocable: true
 
 Dependency-free Swift package that models `git` and `gh` invocations as typed commands and parses their output into value types. It never launches processes: the consumer supplies a `GitCommandRunner`.
 
-**Dependency:** `.package(url: "https://github.com/nikolainobadi/NnGitKit.git", from: "1.2.0")`
+**Dependency:** `.package(url: "https://github.com/nikolainobadi/NnGitKit.git", from: "1.3.0")`
 **Products:** `NnGitKit` (production), `NnGitTesting` (test doubles, re-exports NnGitKit)
 **Platforms:** macOS 15+ | **Swift tools:** 6.4
 <!-- package_path: . --> <!-- this skill lives inside the NnGitKit repo it documents -->
@@ -41,8 +41,8 @@ Both files sit next to this `SKILL.md`, so resolve their paths from this skill's
 - **GitHub API reads** (`repoExists`, `latestReleaseTag`, `fileContents`, `licenseSPDX`, `authenticatedLogin`, `releaseAssetNames`) return `nil`/`false` on HTTP 404 and throw `GitHubError.requestFailed` otherwise.
 - **Arguments, not shell strings.** Every value is passed as its own argument, so names containing spaces or shell metacharacters stay literal. The unstage, restore, clean, `unversionedPaths`, and `removeFromIndex` path arguments use `--literal-pathspecs`. `commitMessages(since:paths:)` does **not**, so git treats its paths as glob pathspecs.
 - **Methods that look interchangeable run different commands.** `uncommittedFiles` collapses untracked directories (`.statusPorcelainCollapsed`). `uncommittedPaths`, `untrackedPaths`, and `uncommittedFileCounts` list every file (`.statusPorcelainPaths`). `deleteBranch` force-deletes without checking whether the branch is merged. `ignoredTrackedPaths` lists tracked files matching `.gitignore`; `ignoredUntrackedPaths` lists untracked ignored files using every exclude source, collapsing ignored folders.
-- **`recentCommits`, `commits`, and `history` return different things.** `recentCommits(limit:)` gives the latest few as `CommitSummary`: subject, author, and relative date. `commits(from:to:)` gives a range as `CommitRecord`, oldest first along first parents: whole message, exact dates, and changed paths, with one extra git command per commit that isn't a merge. `history(from:)` gives every reachable commit as `CommitHistoryEntry`, newest first with merges: only sha, parents, and message.
-- **`commitAll` protects the index.** It stages everything and commits, and puts the index back if either fails. `stageAll` followed by `commit` leaves everything staged when the commit fails.
+- **`recentCommits`, `commits`, and `history` return different things.** `recentCommits(limit:)` gives the latest few as `CommitSummary`: subject, author, and relative date. `commits(from:to:)` gives a range as `CommitRecord`, oldest first along first parents: whole message, exact dates, and changed paths, with one extra git command per commit that isn't a merge. `history(from:)` gives every reachable commit as `CommitHistoryEntry`, including merges, with each commit before its parents. Each entry contains the sha, parents, and message.
+- **`commitAll` protects the index.** It snapshots the index before staging and committing everything, including untracked files. If staging or committing fails, it tries to restore the index. If restoration also fails, `GitIndexRestoreError` carries both errors. Changes to working-tree files made by hooks persist.
 - **Notes refs need full names,** such as `refs/notes/commits`. `addNote` never overwrites a note.
 - **Default-branch helpers** (`DefaultBranchDetector`, `DefaultBranchRefDetector`, `DefaultRefCandidatesBuilder`) are pure functions. You feed them the output of client calls.
 
@@ -50,7 +50,7 @@ Both files sit next to this `SKILL.md`, so resolve their paths from this skill's
 - Import `NnGitTesting`. It re-exports NnGitKit.
 - **MockGitCommandRunner(gitResults:gitHubResults:)** returns the first scripted result matching **both command and path**. Anything unscripted throws `UnexpectedCommand`. There's no sequencing, so the same command at the same path always gets the same result.
 - **RecordingGitCommandRunner** wraps the mock and records every call, including unscripted ones, in `gitCalls`/`gitHubCalls` (`gitCommands`/`gitHubCommands` for commands only).
-- Assert exact command sequences: `#expect(runner.gitCommands == [.statusPorcelain, .addAll, .commit(message: "x")])`.
+- For a successful `commitAll`, assert `#expect(runner.gitCommands == [.writeTree, .addAll, .commit(message: "x")])`.
 - `GitHubError` is `Equatable`, so `#expect(throws: GitHubError.x)` works. `GitError` is **not** `Equatable`, so match it with `#expect(throws: GitError.self)` or a pattern.
 
 ## Examples

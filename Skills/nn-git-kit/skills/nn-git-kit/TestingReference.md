@@ -85,8 +85,7 @@ struct Committer {
             return false
         }
 
-        try git.stageAll(at: path)
-        try git.commit(message: message, at: path)
+        try git.commitAll(message: message, at: path)
 
         return true
     }
@@ -105,12 +104,13 @@ struct CommitterTests {
     func `A dirty repo is staged and committed`() throws {
         let (sut, runner) = makeSUT(gitResults: [
             result(.statusPorcelain, exitCode: 0, output: " M README.md"),
+            result(.writeTree, exitCode: 0, output: "abc123\n"),
             result(.addAll, exitCode: 0, output: ""),
             result(.commit(message: "Update"), exitCode: 0, output: "")
         ])
 
         #expect(try sut.commitIfDirty(message: "Update", at: repo))
-        #expect(runner.gitCommands == [.statusPorcelain, .addAll, .commit(message: "Update")])
+        #expect(runner.gitCommands == [.statusPorcelain, .writeTree, .addAll, .commit(message: "Update")])
     }
 
     @Test
@@ -122,17 +122,22 @@ struct CommitterTests {
     }
 
     @Test
-    func `A failed commit surfaces as a GitError`() {
-        let (sut, _) = makeSUT(gitResults: [
+    func `A failed commit restores the index and surfaces the command error`() {
+        let commit = GitCommand.commit(message: "Update")
+        let restore = GitCommand.readTree(tree: "abc123")
+        let (sut, runner) = makeSUT(gitResults: [
             result(.statusPorcelain, exitCode: 0, output: " M README.md"),
+            result(.writeTree, exitCode: 0, output: "abc123\n"),
             result(.addAll, exitCode: 0, output: ""),
-            result(.commit(message: "Update"), exitCode: 1, output: "nothing to commit")
+            result(commit, exitCode: 1, output: "commit rejected by hook"),
+            result(restore, exitCode: 0, output: "")
         ])
 
         // GitError is not Equatable: match the type (or pattern-match the case).
         #expect(throws: GitError.self) {
             try sut.commitIfDirty(message: "Update", at: repo)
         }
+        #expect(runner.gitCommands == [.statusPorcelain, .writeTree, .addAll, commit, restore])
     }
 }
 
@@ -186,12 +191,12 @@ Scripted output must look like what the real command prints, because the client 
 | `commitMessages` | `.logMessages(since:paths:)` | Bodies separated by `\u{1e}` |
 | `commits(from:to:)` | `.logCommitRecords(range: "<from>..<to>")` + `.diffTreePaths(commit: <sha>)` per commit that isn't a merge | Log records that each start with `\u{1e}`: `\u{1e}sha\0short\0parents\0authored\0committed\0message\n`. Parents are separated by spaces, and dates are Unix seconds. The paths are NUL-separated |
 | `history(from:)` | `.logHistory(revision:)` | `\u{1e}sha\0parents\0message\n` per commit, with parents separated by spaces |
-| `fileText(of:atRevision:)` | `.catFileBlob(revision:path:)` | The file's text, returned untrimmed. For a missing file, script a non-zero exit, plus `.lsTreeNames(revision:path:)` with exit 0 and empty output |
+| `fileText(of:atRevision:)` | `.catFileBlob(revision:path:)` | The file's text, returned untrimmed. For a missing file, script a non-zero exit, plus `.lsTreeNames(revision:path:)` with exit 0 and empty output. For an unknown revision, script non-zero exits for both to exercise propagation of the original blob error |
 | `refNames(under:)` | `.refNames(prefix:)` | One full ref name per line |
 | `commitDates(reachableFrom:)` | `.logCommitDates(revision:)` | One Unix timestamp in seconds per line |
 | `noteText(for:ref:)` | `.notesShow(ref:commit:)` | The note's text. Exit 1 means the commit has no note |
 | `commitsWithNotes(ref:)` | `.notesList(ref:)` | One line per note: `<note sha> <commit sha>` |
-| `commitAll(message:)` | `.writeTree`, `.addAll`, `.commit(message:)` | `.writeTree` prints the tree sha. To test a failure, also script `.readTree(tree: <that sha>)` |
+| `commitAll(message:)` | `.writeTree`, `.addAll`, `.commit(message:)` | `.writeTree` prints the tree sha. A failed `.writeTree` ends the sequence. If staging or committing fails, script `.readTree(tree:)` using the trimmed tree sha. Exit 0 preserves the original error. A non-zero exit produces `GitIndexRestoreError` with both failures |
 | `trackedPaths`, `ignoredTrackedPaths`, `ignoredUntrackedPaths`, `pathsRestoredByReset`, `unversionedPaths` | their `ls-files`/`diff` command | NUL-separated paths. For `ignoredUntrackedPaths`, ignored folders end in `/` |
 | `stashEntries` | `.stashList` | One line per stash: `stash@{0}: WIP on main: <short> <subject>` |
 | `pullRequest(number:in:)` | `.pullRequestDetails(repo:number:)` | `branch\tOPEN\tfalse` |
@@ -207,6 +212,6 @@ Script the repository list, repository lookup, and transport commands with `path
 - **`UnexpectedCommand` in a test** means the code ran a command or path you didn't script. Check `runner.gitCalls` to see the exact case and path, including associated values such as `.revParseCommit(ref: "refs/heads/main")`.
 - **Lookups that wrap refs:** `commit(of: "main")` runs `.revParseCommit(ref: "refs/heads/main")`, `commit(ofTag: "v1")` runs `.revParseCommit(ref: "refs/tags/v1")`, and `remoteHeadBranches(for: ["origin"])` runs `.symbolicRefShort(ref: "refs/remotes/origin/HEAD")`.
 - **`clone(url:to:)` has no repository path.** Script `.clone(url:destination:)` at the destination's **parent folder**: `clone(url: u, to: "/Users/dev/Projects/app")` runs at `/Users/dev/Projects`.
-- **`createSharedClone(of:at:)` runs in the source repository.** Script `.cloneShared(repository:destination:)` with the source's path, not the clone's: `createSharedClone(of: "/repo", at: "/tmp/clone")` runs at `/repo`. `checkOutDetached` runs at the path it's given, so for a checkout in the clone, script `.checkoutDetached(commit:force:skipsHooks:)` at `/tmp/clone`.
+- **`createSharedClone(of:at:)` runs in the source repository.** Script `.cloneShared(repository:destination:)` with the source's path, not the clone's: `createSharedClone(of: "/repo", at: "/tmp/clone")` runs at `/repo`. For a subsequent default checkout in the clone, script `.checkoutDetached(commit: "abc123", force: false, skipsHooks: false)` at `/tmp/clone` using the commit passed to `checkOutDetached`.
 - **Need different outputs for the same command?** The mock can't do that. Restructure the test, or write a small custom `GitCommandRunner` for that case.
 - **Test your runner separately.** `CommandArgumentsTests`-style tests can assert `command.arguments(at:)` / `command.arguments` when you need to check the exact argv.
