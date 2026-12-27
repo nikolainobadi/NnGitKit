@@ -427,3 +427,94 @@ extension CommandArgumentsTests {
         #expect(arguments == ["-C", "/repo", "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"])
     }
 }
+
+// MARK: - History & Files
+extension CommandArgumentsTests {
+    @Test
+    func `Commit records are read oldest first along first parents`() {
+        let arguments = GitCommand.logCommitRecords(range: "v1.0..HEAD").arguments(at: "/repo")
+
+        #expect(arguments == ["-C", "/repo", "log", "--reverse", "--topo-order", "--first-parent", "--format=%x1e%H%x00%h%x00%P%x00%at%x00%ct%x00%B", "v1.0..HEAD", "--"])
+    }
+
+    @Test
+    func `A commit's changed paths are listed without renames`() {
+        let arguments = GitCommand.diffTreePaths(commit: "abc123").arguments(at: "/repo")
+
+        #expect(arguments == ["-C", "/repo", "diff-tree", "-r", "--root", "--no-commit-id", "--name-only", "-z", "--no-renames", "abc123"])
+    }
+
+    @Test
+    func `History is read from the given revision with merges included`() {
+        let arguments = GitCommand.logHistory(revision: "v1.0").arguments(at: "/repo")
+
+        #expect(arguments == ["-C", "/repo", "log", "--topo-order", "--format=%x1e%H%x00%P%x00%B", "v1.0", "--"])
+    }
+
+    @Test
+    func `A file is read as a blob at the revision`() {
+        let arguments = GitCommand.catFileBlob(revision: "abc123", path: "Docs/Release Notes.md").arguments(at: "/repo")
+
+        #expect(arguments == ["-C", "/repo", "cat-file", "blob", "abc123:Docs/Release Notes.md"])
+    }
+
+    @Test
+    func `A path is looked up from the top of the revision's tree`() {
+        let arguments = GitCommand.lsTreeNames(revision: "abc123", path: "Docs/Release Notes.md").arguments(at: "/repo")
+
+        #expect(arguments == ["-C", "/repo", "ls-tree", "--full-tree", "--name-only", "-z", "abc123", "--", "Docs/Release Notes.md"])
+    }
+
+    @Test
+    func `Full ref names are listed under a prefix`() {
+        #expect(GitCommand.refNames(prefix: "refs/notes").arguments(at: "/repo") == ["-C", "/repo", "for-each-ref", "--format=%(refname)", "refs/notes"])
+    }
+
+    @Test
+    func `Commit dates are read from the given revision`() {
+        #expect(GitCommand.logCommitDates(revision: "v1.0").arguments(at: "/repo") == ["-C", "/repo", "log", "--format=%ct", "v1.0", "--"])
+    }
+}
+
+// MARK: - Notes
+extension CommandArgumentsTests {
+    @Test
+    func `A note is added to its ref without forcing an overwrite`() {
+        let arguments = GitCommand.notesAdd(ref: "refs/notes/review", message: "Reviewed-by: Jane Doe", commit: "abc123").arguments(at: "/repo")
+
+        #expect(arguments == ["-C", "/repo", "notes", "--ref=refs/notes/review", "add", "-m", "Reviewed-by: Jane Doe", "abc123"])
+    }
+
+    @Test
+    func `A commit's note is shown from its ref`() {
+        let arguments = GitCommand.notesShow(ref: "refs/notes/review", commit: "abc123").arguments(at: "/repo")
+
+        #expect(arguments == ["-C", "/repo", "notes", "--ref=refs/notes/review", "show", "abc123"])
+    }
+
+    @Test
+    func `Notes are listed from their ref`() {
+        #expect(GitCommand.notesList(ref: "refs/notes/review").arguments(at: "/repo") == ["-C", "/repo", "notes", "--ref=refs/notes/review", "list"])
+    }
+}
+
+// MARK: - Shared Clones
+extension CommandArgumentsTests {
+    @Test
+    func `A shared clone borrows objects and checks out nothing`() {
+        let arguments = GitCommand.cloneShared(repository: "/repo", destination: "/clones/my app").arguments(at: "/repo")
+
+        #expect(arguments == ["-C", "/repo", "clone", "--shared", "--no-checkout", "--quiet", "--", "/repo", "/clones/my app"])
+    }
+
+    @Test
+    func `A detached checkout keeps changes and runs hooks unless told otherwise`() {
+        let plain = GitCommand.checkoutDetached(commit: "abc123", force: false, skipsHooks: false).arguments(at: "/clone")
+        let forced = GitCommand.checkoutDetached(commit: "abc123", force: true, skipsHooks: false).arguments(at: "/clone")
+        let withoutHooks = GitCommand.checkoutDetached(commit: "abc123", force: false, skipsHooks: true).arguments(at: "/clone")
+
+        #expect(plain == ["-C", "/clone", "checkout", "--quiet", "--detach", "abc123"])
+        #expect(forced == ["-C", "/clone", "checkout", "--quiet", "--force", "--detach", "abc123"])
+        #expect(withoutHooks == ["-C", "/clone", "-c", "core.hooksPath=/dev/null", "checkout", "--quiet", "--detach", "abc123"])
+    }
+}

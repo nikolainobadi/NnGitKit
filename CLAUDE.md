@@ -34,7 +34,7 @@ NnGitKit is a dependency-free Swift package (macOS-only, SPM-only) with two libr
 
 **NnGitKit**: typed commands plus clients that run and parse them.
 - `Running/`: `GitCommand` and `GitHubCommand` enums model each `git`/`gh` invocation. `GitCommand.arguments(at:)` produces `["-C", path, ...]`, and `GitHubCommand.arguments` produces the `gh` argument list. `GitCommandRunner` is the protocol consumers implement. It returns `GitCommandOutput(exitCode:output:)` and does not throw for non-zero exits.
-- `Client/`: `GitClient` and `GitHubClient` are `Sendable` structs wrapping a runner. Each feature area is its own extension file (`GitClient+Branches`, `+Status`, `+Commits`, `+Remotes`, `+Tracking`, `+Stash`, `+Worktrees`, `+Discard`, `+Reset`, `+Tags`, `+Config`, `+Init`, and `GitHubClient+Repos`, `+PullRequests`, `+Releases`), along with the value types they return. Failures surface as `GitError` and `GitHubError` (both `LocalizedError`).
+- `Client/`: `GitClient` and `GitHubClient` are `Sendable` structs wrapping a runner. Each feature area is its own extension file (`GitClient+Branches`, `+Status`, `+Commits`, `+History`, `+Notes`, `+Clones`, `+Remotes`, `+Tracking`, `+Stash`, `+Worktrees`, `+Discard`, `+Reset`, `+Tags`, `+Config`, `+Init`, and `GitHubClient+Repos`, `+PullRequests`, `+Releases`), along with the value types they return. Failures surface as `GitError` and `GitHubError`, plus `GitIndexRestoreError` from `commitAll` (all `LocalizedError`).
 - `DefaultBranch/`: helpers for detecting a repo's default branch from candidate refs.
 
 **NnGitTesting**: test doubles that re-export NnGitKit.
@@ -49,13 +49,16 @@ NnGitKit is a dependency-free Swift package (macOS-only, SPM-only) with two libr
 - **GitHub repository reads have distinct output contracts.** `repositories(ownedBy:limit:includeArchived:)` decodes a JSON array and defaults to 1,000 results with archived repositories excluded. `repository(_:)` decodes one JSON object and returns `nil` when a failed lookup contains `Could not resolve to a Repository`. Both throw `GitHubError.unexpectedOutput` for undecodable JSON.
 - **Clone URLs follow gh’s configured transport.** `GitHubClient.gitTransport()` reads `gh config get git_protocol` and returns `nil` for a non-zero exit, empty output, or an unrecognized value. `GitHubRepository.cloneURL(for:)` uses `sshURL` for `.ssh` and appends `.git` to `url` for `.https` or `nil`.
 - **Cloning runs in the destination's parent folder.** `GitClient.clone(url:to:)` takes an absolute destination, with an existing parent folder and no existing destination. It runs `.clone(url:destination:)` at that parent path; mock results must use the parent path too.
+- **`commitAll` puts the index back when it fails.** `commitAll(message:at:)` saves the index with `.writeTree`, then stages and commits everything. If either fails, it restores the index with `.readTree` and throws the original error, or `GitIndexRestoreError` with both errors if the restore fails too. If `.writeTree` fails, nothing has been staged. Only the index is restored, not files a hook changed.
+- **Shared clones run in the source repository.** `createSharedClone(of:at:)` runs `.cloneShared` at the source's path, so mock results must use that path. `checkOutDetached` keeps plain git's behavior unless the caller opts in to discarding changes or skipping hooks.
 - **Ignored path listings differ.** `ignoredTrackedPaths(at:)` finds tracked files matching `.gitignore`; `ignoredUntrackedPaths(at:)` uses all standard exclude sources and collapses fully ignored folders into entries ending in `/`. Its output is NUL-separated and paths are not trimmed.
 - New git or gh functionality means adding a `GitCommand`/`GitHubCommand` case with its arguments, a client method that runs and parses it, and tests at both levels.
 
 ## Testing Conventions
 
-- `Tests/NnGitKitTests/` is organized by component: `Client/GitClient/`, `Client/GitHubClient/`, `Client/Models/`, `DefaultBranch/`, `Running/`, and `NnGitTesting/`.
+- `Tests/NnGitKitTests/` is organized by component: `Client/GitClient/`, `Client/GitHubClient/`, `Client/Models/`, `DefaultBranch/`, `Running/`, and `NnGitTesting/`, with shared helpers in `Helpers/`.
 - Uses Swift Testing (`import Testing`, `@Test`, `#expect`), not XCTest.
 - Client tests script runner results with `MockGitCommandRunner.GitResult`/`GitHubResult` and assert the exact command sequence through `RecordingGitCommandRunner`.
 - `GitHubClientRepositoriesTests` scripts `.repoList`, `.repoDetails`, and `.gitTransport` with a `nil` runner path. Repository fixtures use gh’s JSON field names, including `sshUrl`, and ISO 8601 timestamps for `pushedAt`.
+- `*RealGitTests` suites check behavior that mocks can't show. They run `/usr/bin/git` through `ProcessGitRunner`, isolated from the developer's git settings, in a `TemporaryGitRepository` that each test deletes with `defer { repository.delete() }`. Both helpers are in `Tests/NnGitKitTests/Helpers/` and must stay in the test target, because the library never launches processes.
 - `CommandArgumentsTests` verifies the argument list produced for each command case.

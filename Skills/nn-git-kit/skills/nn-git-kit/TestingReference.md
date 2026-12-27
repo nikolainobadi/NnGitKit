@@ -184,6 +184,14 @@ Scripted output must look like what the real command prints, because the client 
 | `commitActivity` | `.logActivity(refs:since:author:)` | `\u{1e}short\0YYYY-MM-DD` then `added\tdeleted\tpath` numstat lines (`-` for binary) |
 | `commitChanges` | `.logCommitChanges(range:)` | `\u{1e}short\0date\0subject`, numstat lines, then ` create mode 100644 path` / ` delete mode ...` summary lines |
 | `commitMessages` | `.logMessages(since:paths:)` | Bodies separated by `\u{1e}` |
+| `commits(from:to:)` | `.logCommitRecords(range: "<from>..<to>")` + `.diffTreePaths(commit: <sha>)` per commit that isn't a merge | Log records that each start with `\u{1e}`: `\u{1e}sha\0short\0parents\0authored\0committed\0message\n`. Parents are separated by spaces, and dates are Unix seconds. The paths are NUL-separated |
+| `history(from:)` | `.logHistory(revision:)` | `\u{1e}sha\0parents\0message\n` per commit, with parents separated by spaces |
+| `fileText(of:atRevision:)` | `.catFileBlob(revision:path:)` | The file's text, returned untrimmed. For a missing file, script a non-zero exit, plus `.lsTreeNames(revision:path:)` with exit 0 and empty output |
+| `refNames(under:)` | `.refNames(prefix:)` | One full ref name per line |
+| `commitDates(reachableFrom:)` | `.logCommitDates(revision:)` | One Unix timestamp in seconds per line |
+| `noteText(for:ref:)` | `.notesShow(ref:commit:)` | The note's text. Exit 1 means the commit has no note |
+| `commitsWithNotes(ref:)` | `.notesList(ref:)` | One line per note: `<note sha> <commit sha>` |
+| `commitAll(message:)` | `.writeTree`, `.addAll`, `.commit(message:)` | `.writeTree` prints the tree sha. To test a failure, also script `.readTree(tree: <that sha>)` |
 | `trackedPaths`, `ignoredTrackedPaths`, `ignoredUntrackedPaths`, `pathsRestoredByReset`, `unversionedPaths` | their `ls-files`/`diff` command | NUL-separated paths. For `ignoredUntrackedPaths`, ignored folders end in `/` |
 | `stashEntries` | `.stashList` | One line per stash: `stash@{0}: WIP on main: <short> <subject>` |
 | `pullRequest(number:in:)` | `.pullRequestDetails(repo:number:)` | `branch\tOPEN\tfalse` |
@@ -199,5 +207,6 @@ Script the repository list, repository lookup, and transport commands with `path
 - **`UnexpectedCommand` in a test** means the code ran a command or path you didn't script. Check `runner.gitCalls` to see the exact case and path, including associated values such as `.revParseCommit(ref: "refs/heads/main")`.
 - **Lookups that wrap refs:** `commit(of: "main")` runs `.revParseCommit(ref: "refs/heads/main")`, `commit(ofTag: "v1")` runs `.revParseCommit(ref: "refs/tags/v1")`, and `remoteHeadBranches(for: ["origin"])` runs `.symbolicRefShort(ref: "refs/remotes/origin/HEAD")`.
 - **`clone(url:to:)` has no repository path.** Script `.clone(url:destination:)` at the destination's **parent folder**: `clone(url: u, to: "/Users/dev/Projects/app")` runs at `/Users/dev/Projects`.
+- **`createSharedClone(of:at:)` runs in the source repository.** Script `.cloneShared(repository:destination:)` with the source's path, not the clone's: `createSharedClone(of: "/repo", at: "/tmp/clone")` runs at `/repo`. `checkOutDetached` runs at the path it's given, so for a checkout in the clone, script `.checkoutDetached(commit:force:skipsHooks:)` at `/tmp/clone`.
 - **Need different outputs for the same command?** The mock can't do that. Restructure the test, or write a small custom `GitCommandRunner` for that case.
 - **Test your runner separately.** `CommandArgumentsTests`-style tests can assert `command.arguments(at:)` / `command.arguments` when you need to check the exact argv.

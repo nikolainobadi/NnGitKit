@@ -3,22 +3,27 @@
   "skillName": "nn-git-kit",
   "packagePath": ".",
   "git": {
-    "sha": "5529290289d525be914a05eba4d1695eb91cd4d2",
+    "sha": "9c020414caa88db0c1af435dc488812362cb1989",
     "tag": null
   },
-  "scannedAt": "2026-12-12T18:00:00Z",
+  "scannedAt": "2026-12-25T20:07:51Z",
   "files": {
     "Sources/NnGitKit/Client/BranchUpstream.swift": "0876c8184959857d0b47d988457b88c958dcc978ecda0de5267aa95fc0ce76dc",
     "Sources/NnGitKit/Client/CommitActivity.swift": "1d7642f345b6fb31adf8bd2bd9662ec37bb7ebbc882aa176984d2ad154127499",
     "Sources/NnGitKit/Client/CommitChanges.swift": "de7f6cc4a8fe310cf39d5322e7ae8d4c851dc57e995bda2bcb76c29518463de7",
+    "Sources/NnGitKit/Client/CommitHistoryEntry.swift": "38b00f293b370118da20071136e1da3153625d1b8f664a8ddbc9f08f36f29d6d",
+    "Sources/NnGitKit/Client/CommitRecord.swift": "e0f3c396d42742c4ed98238b10e1699328c698face53142d78592f52e7ad6c5f",
     "Sources/NnGitKit/Client/CommitSummary.swift": "c0549729ffe9583ac08cda22e3c9e7387ec676c5fffdc058f5418097f507b42c",
     "Sources/NnGitKit/Client/FetchResult.swift": "a56c8f8eeea5e543709e262d1c76ec06c1ef3264ffd4b731daba89fb72a4e193",
     "Sources/NnGitKit/Client/FileChange.swift": "6afeb306aa7e3e2b748f7ed0954f6dda7f6ff05ce9b137af24a1f544c6348517",
     "Sources/NnGitKit/Client/GitClient+Branches.swift": "77c3a36ea969e593c3a34dbb14715cbc6bf7f221fedd5455b569c3689546c1cf",
-    "Sources/NnGitKit/Client/GitClient+Commits.swift": "6a55418bfb6252d5ce4336c0b553fbf531a1af54f552df13a656950fd8825e25",
+    "Sources/NnGitKit/Client/GitClient+Clones.swift": "dc260d186dc0b57b9ae807b90b3ff5c149e37a09b794b275bc3cb7b3e24a3afa",
+    "Sources/NnGitKit/Client/GitClient+Commits.swift": "f7bb574bb6d693c6bb3c0e807464ff5005027fe9cc987f8a920fb7fff20d4c00",
     "Sources/NnGitKit/Client/GitClient+Config.swift": "61c4922a6954953e8125d4e290d076bd8e27730baf5f0e412e8997db0c56e98c",
     "Sources/NnGitKit/Client/GitClient+Discard.swift": "9bb5f27318ee757772eb50e837c9f6e0fcac61a0585cc04443f165e56ab13f47",
+    "Sources/NnGitKit/Client/GitClient+History.swift": "2464e5b4983400c3185ae9fd09dd7e93bc58cdbb7d47edbd8208207fe25ee590",
     "Sources/NnGitKit/Client/GitClient+Init.swift": "0590cfa546d80cf36d6d6692313aea0580c458cd62a0e070fe754fe758d8576e",
+    "Sources/NnGitKit/Client/GitClient+Notes.swift": "8915f35e7fd3e7228f30f43660cfb8d61d022963a485d4f33ba42df321862150",
     "Sources/NnGitKit/Client/GitClient+Remotes.swift": "1599b5629bbf4b2251d1db87e06ce8e0e4e3af8fcf7948018cae739e70de5d6d",
     "Sources/NnGitKit/Client/GitClient+Reset.swift": "3e8eeab9ff5400525e92cad97d4357fe372da10ad7f08bce3df9a89f9f01e7a4",
     "Sources/NnGitKit/Client/GitClient+Stash.swift": "85112814aed8445bbe5535a46d504296a0d4a421e2314ef801655e8baff3b456",
@@ -26,7 +31,7 @@
     "Sources/NnGitKit/Client/GitClient+Tags.swift": "1d3eab3ed77f4fdda44e8555857c34e54637b1eb22aef6a481774b3f3524c028",
     "Sources/NnGitKit/Client/GitClient+Tracking.swift": "33e0feba0926b288b39080047e2af07125405974d7e0cee7d4e01e795d7dd318",
     "Sources/NnGitKit/Client/GitClient+Worktrees.swift": "a49e99ba52e6da829e14f2c7fac735d5410e3b3662659fb0409c21a1bfa67a20",
-    "Sources/NnGitKit/Client/GitClient.swift": "f9bfaa2123cdc57ca640df734025daa2e70b51888868a1dd60f4f69af8bf76f9",
+    "Sources/NnGitKit/Client/GitClient.swift": "13a4f617aaefccd2eb610a9cd6560cb5cd5e82e310edb716a44acbab7e0d1f64",
     "Sources/NnGitKit/Client/GitError.swift": "cd47acf9840584c638c660bc4f31fd8727921e9c87edc7c9366a42abe8ecc9ea",
     "Sources/NnGitKit/Client/GitHubClient+PullRequests.swift": "4b52933cd4424a2da4435ab529ab47397b0944349e3f512d45b97bcc1cd3adda",
     "Sources/NnGitKit/Client/GitHubClient+Releases.swift": "184a15690fc1db0fb4ccbf70c4abbd2bf9e7379f79d6ad3120f26bdaeb95b666",
@@ -34,6 +39,7 @@
     "Sources/NnGitKit/Client/GitHubClient.swift": "2a9b06d4d117a6239ff85bfb6254b8659f048025f3820e3ca1fe19c8d3c5e936",
     "Sources/NnGitKit/Client/GitHubError.swift": "f2566469d55da3518f735bb7b674bb574d05fd7f32c1188993d6ce7301956c22",
     "Sources/NnGitKit/Client/GitHubRepository.swift": "3f5d8915fb4555f675066d88f3e9213b213d05a933af57babb973a939475a8cd",
+    "Sources/NnGitKit/Client/GitIndexRestoreError.swift": "004e10bfd6ce839d5c7a497e9d2550bc7eeae0938f8b2a4b79c3cd807e53e664",
     "Sources/NnGitKit/Client/GitTransport.swift": "9c29063ee12c59a9f2ac060fd77b7ea0fe18bdf3a28832baf27a738d10f695be",
     "Sources/NnGitKit/Client/LocalBranch.swift": "1eda69199aa8a2db6ce71e09c0b5ccd6229f90e6e93201515c9ae654c9e33077",
     "Sources/NnGitKit/Client/PullRequestDetails.swift": "0f4c6a92fef3ff2b54a879412bea2c54295473ef1872be3584e69711b82f2875",
@@ -48,7 +54,7 @@
     "Sources/NnGitKit/DefaultBranch/DefaultBranchDetector.swift": "a7cb6935f2c5e0fac0360d7634b9cb5654e2918b963a080e8e815904990d2ffb",
     "Sources/NnGitKit/DefaultBranch/DefaultBranchRefDetector.swift": "ab091159f20c0e80b5fec6925faa816b5dc94ffcc7a066d9e2f966462181d2cc",
     "Sources/NnGitKit/DefaultBranch/DefaultRefCandidatesBuilder.swift": "2f26562c3ff5db0ce57356df612ece841e480e2278d3a95bf4a49c21e9e112d9",
-    "Sources/NnGitKit/Running/GitCommand.swift": "84d019880551081f798e9f929751de5a5abc7ef82c3dbdc542ff6a8b187b6a0e",
+    "Sources/NnGitKit/Running/GitCommand.swift": "6b270d7367fdfec7faae721b86e6d534b14e1155da1dd7a94bdd9a122df5ebd6",
     "Sources/NnGitKit/Running/GitCommandRunner.swift": "1dd1a6619eeb802fa41d44c40a0d009348d83334ffc580256a1d656b4904a500",
     "Sources/NnGitKit/Running/GitHubCommand.swift": "7c0b127adf4fdab7059dfe088f1a7841b41e9db8da60d43a739c9daad9a5148a",
     "Sources/NnGitKit/Running/GitResetMode.swift": "caf2c181d554581262a1fec004799ece8db75a22dabd6cd175a43f52d243ae38",
@@ -265,6 +271,27 @@
       "doc": "ApiReference.md",
       "anchor": "GitTransport",
       "conforms": []
+    },
+    "CommitRecord": {
+      "file": "Sources/NnGitKit/Client/CommitRecord.swift",
+      "doc": "ApiReference.md",
+      "anchor": "CommitRecord",
+      "conforms": []
+    },
+    "CommitHistoryEntry": {
+      "file": "Sources/NnGitKit/Client/CommitHistoryEntry.swift",
+      "doc": "ApiReference.md",
+      "anchor": "CommitHistoryEntry",
+      "conforms": []
+    },
+    "GitIndexRestoreError": {
+      "file": "Sources/NnGitKit/Client/GitIndexRestoreError.swift",
+      "doc": "ApiReference.md",
+      "anchor": "GitIndexRestoreError",
+      "conforms": [
+        "Error",
+        "LocalizedError"
+      ]
     }
   }
 }

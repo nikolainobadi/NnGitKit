@@ -76,6 +76,18 @@ public enum GitCommand: Equatable, Sendable {
     case clone(url: String, destination: String)
     case stashList
     case lsFilesIgnoredOthers
+    case logCommitRecords(range: String)
+    case diffTreePaths(commit: String)
+    case logHistory(revision: String)
+    case catFileBlob(revision: String, path: String)
+    case lsTreeNames(revision: String, path: String)
+    case notesAdd(ref: String, message: String, commit: String)
+    case notesShow(ref: String, commit: String)
+    case notesList(ref: String)
+    case refNames(prefix: String)
+    case logCommitDates(revision: String)
+    case cloneShared(repository: String, destination: String)
+    case checkoutDetached(commit: String, force: Bool, skipsHooks: Bool)
 }
 
 // MARK: - Arguments
@@ -248,6 +260,33 @@ extension GitCommand {
             return ["stash", "list"]
         case .lsFilesIgnoredOthers:
             return ["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"]
+        case .logCommitRecords(let range):
+            return ["log", "--reverse", "--topo-order", "--first-parent", "--format=%x1e%H%x00%h%x00%P%x00%at%x00%ct%x00%B", range, "--"]
+        case .diffTreePaths(let commit):
+            return ["diff-tree", "-r", "--root", "--no-commit-id", "--name-only", "-z", "--no-renames", commit]
+        case .logHistory(let revision):
+            return ["log", "--topo-order", "--format=%x1e%H%x00%P%x00%B", revision, "--"]
+        case .catFileBlob(let revision, let path):
+            return ["cat-file", "blob", "\(revision):\(path)"]
+        case .lsTreeNames(let revision, let path):
+            return ["ls-tree", "--full-tree", "--name-only", "-z", revision, "--", path]
+        case .notesAdd(let ref, let message, let commit):
+            return ["notes", "--ref=\(ref)", "add", "-m", message, commit]
+        case .notesShow(let ref, let commit):
+            return ["notes", "--ref=\(ref)", "show", commit]
+        case .notesList(let ref):
+            return ["notes", "--ref=\(ref)", "list"]
+        case .refNames(let prefix):
+            return ["for-each-ref", "--format=%(refname)", prefix]
+        case .logCommitDates(let revision):
+            return ["log", "--format=%ct", revision, "--"]
+        case .cloneShared(let repository, let destination):
+            return ["clone", "--shared", "--no-checkout", "--quiet", "--", repository, destination]
+        case .checkoutDetached(let commit, let force, let skipsHooks):
+            let hookOptions = skipsHooks ? ["-c", "core.hooksPath=/dev/null"] : []
+            let forceFlags = force ? ["--force"] : []
+
+            return hookOptions + ["checkout", "--quiet"] + forceFlags + ["--detach", commit]
         }
     }
 }

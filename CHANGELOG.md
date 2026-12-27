@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `GitClient.commits(from:to:at:)` reads a range of commits as `CommitRecord` values, oldest first along first parents, with parents, author and commit dates, the whole message, and changed paths.
+- `GitClient.history(from:at:)` reads every commit reachable from a revision as `CommitHistoryEntry` values, newest first and including merges.
+- `GitClient.fileText(of:atRevision:at:)` reads a text file as it was at a revision and returns `nil` when the file doesn't exist there.
+- `GitClient.refNames(under:at:)` lists the full name of every ref under a prefix, and `GitClient.commitDates(reachableFrom:at:)` reads the commit time of every commit reachable from a ref.
+- `GitClient.addNote(_:to:ref:at:)`, `noteText(for:ref:at:)`, and `commitsWithNotes(ref:at:)` add, read, and list git notes. An existing note is never overwritten.
+- `GitClient.createSharedClone(of:at:)` clones a local repository without copying its history or checking out files, and `GitClient.checkOutDetached(_:discardingChanges:runningHooks:at:)` checks out a commit without a branch.
+- `GitClient.commitAll(message:at:)` stages and commits every change, and puts the index back if staging or committing fails. If the index can't be put back either, it throws the new `GitIndexRestoreError` with both failures.
+- `GitCommand.logCommitRecords(range:)`, `.diffTreePaths(commit:)`, `.logHistory(revision:)`, `.catFileBlob(revision:path:)`, `.lsTreeNames(revision:path:)`, `.notesAdd(ref:message:commit:)`, `.notesShow(ref:commit:)`, `.notesList(ref:)`, `.refNames(prefix:)`, `.logCommitDates(revision:)`, `.cloneShared(repository:destination:)`, and `.checkoutDetached(commit:force:skipsHooks:)` generate the corresponding Git command arguments. Update exhaustive switches over `GitCommand` to handle the new cases (breaking).
+
 ## [1.2.0] - 2026-12-12
 
 ### Added

@@ -8,6 +8,28 @@ extension GitClient {
         try runExpectingSuccess(.commit(message: message), at: path)
     }
 
+    /// Stages every change, including untracked files, and commits it. If staging or committing fails, the index is put back as it was and git's error is thrown.
+    ///
+    /// An index that can't be saved, such as during an unresolved merge, throws before anything is staged.
+    /// If the index can't be put back either, `GitIndexRestoreError` carries both failures.
+    /// - Note: Only the index is put back. Files changed by a commit hook stay changed, and files marked with `git add --intent-to-add` are untracked again, because a saved tree can't hold that mark.
+    public func commitAll(message: String, at path: String) throws {
+        let tree = try indexTree(at: path)
+
+        do {
+            try stageAll(at: path)
+            try commit(message: message, at: path)
+        } catch let originalError {
+            do {
+                try restoreIndex(toTree: tree, at: path)
+            } catch let restoreError {
+                throw GitIndexRestoreError(originalError: originalError, restoreError: restoreError)
+            }
+
+            throw originalError
+        }
+    }
+
     public func commitAllowingEmpty(message: String, at path: String) throws {
         try runExpectingSuccess(.commitAllowingEmpty(message: message), at: path)
     }
